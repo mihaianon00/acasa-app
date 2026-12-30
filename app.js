@@ -2,7 +2,7 @@ import { Depozit, EroareCheie, EroareLoc } from './sync.js';
 import { qrSvg } from './qr.js';
 import { ziCurenta, masaUrmatoare } from './zile.js';
 
-const VERSIUNE = 3;
+const VERSIUNE = 4;
 
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const PROPRIETAR = local ? 'proba' : location.hostname.split('.')[0];
@@ -15,6 +15,7 @@ const mem = (() => { try { localStorage.setItem('acasa:proba', '1'); localStorag
 
 // --- zile
 const ZILE = ['Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă', 'Duminică'];
+const LITERE = 'LMMJVSD';
 const LUNI = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
 const cheieZi = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dinCheie = s => { const [a, l, z] = s.split('-').map(Number); return new Date(a, l - 1, z) };
@@ -33,37 +34,54 @@ const meniuNr = d => (((saptNr(d) - 1) % 2) + 2) % 2;                 // 0 sau 1
 const altul = () => eu === 'el' ? 'ea' : 'el';
 
 const semn = {
-  azi: '<path d="M4 11h16M8 3v4m8-4v4M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm4 10 2 2 4-4"/>',
-  cos: '<path d="M3 8h18l-2 11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zM8 8l3-5m5 5-3-5M9 12v4m6-4v4"/>',
-  talie: '<path d="M4 4v15a1 1 0 0 0 1 1h15M8 9l4 3 3-1 5 5"/>',
-  st: '<path d="m15 5-7 7 7 7"/>', dr: '<path d="m9 5 7 7-7 7"/>',
-  roata: '<path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  azi: '<rect x="4" y="5" width="16" height="15.5" rx="4"/><path d="M8.5 3v4m7-4v4M8.7 13.4l2.4 2.4 4.4-4.6"/>',
+  cos: '<path d="M4.2 9.5h15.6l-1.5 8.8a2.4 2.4 0 0 1-2.4 2H8.1a2.4 2.4 0 0 1-2.4-2zM8.4 9.5l2.8-5.6m4.4 5.6-2.8-5.6M10 13v3.6m4-3.6v3.6"/>',
+  talie: '<path d="M4 17.5l5-5.2 3.6 3L20 7.5M15 7.5h5v5"/>',
+  roata: '<path d="M4 8h8m5 0h3M4 16h3m5 0h8"/><circle cx="14.5" cy="8" r="2.4"/><circle cx="9.5" cy="16" r="2.4"/>',
+  frig: '<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.6 12 7l2.5-2.4M9.5 19.4 12 17l2.5 2.4"/>',
+  minte: '<path d="M9 18.5h6M10 21h4M12 3.2a6.2 6.2 0 0 0-3.7 11.2c.5.4.8.9.8 1.5h5.8c0-.6.3-1.1.8-1.5A6.2 6.2 0 0 0 12 3.2z"/>',
+  plus: '<path d="M12 5.5v13M5.5 12h13"/>', bif: '<path d="m6.8 12.4 3.5 3.6 7-7.4"/>',
 };
 const svg = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${semn[n]}</svg>`;
-const bifa = (id, on, stanga, dreapta = '', cls = '') => `<button class="bif ${cls}" data-b="${e(id)}" aria-pressed="${!!on}"><i></i><span>${stanga}</span>${dreapta ? `<em>${e(dreapta)}</em>` : ''}</button>`;
+const inel = (n, din, r, gros) => { // inelul zilei, ca în Fitness
+  const c = 2 * Math.PI * r, m = r + gros / 2, p = din ? n / din : 0;
+  return `<svg class="inel${p === 1 ? ' plin5' : ''}" viewBox="0 0 ${2 * m} ${2 * m}" aria-hidden="true"><g fill="none" stroke-width="${gros}" transform="rotate(-90 ${m} ${m})"><circle class="f" cx="${m}" cy="${m}" r="${r}"/>${p ? `<circle class="p" cx="${m}" cy="${m}" r="${r}" stroke-linecap="round" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${(c * (1 - p)).toFixed(2)}"/>` : ''}</g></svg>`;
+};
+const cap = (titlu, sub = '', dreapta = '', jos = '') => `<div class="bara" aria-hidden="true">${titlu}</div><header class="sus"><div class="lat"><div class="rand"><div class="tit">${sub}<h1>${titlu}</h1></div>${dreapta}</div>${jos}</div></header>`;
+const segment = (nume, l) => `<div class="seg" role="group" aria-label="${nume}">${l.map(([atr, text, on]) => `<button ${atr} aria-pressed="${!!on}">${text}</button>`).join('')}</div>`;
+const bifa = (id, on, stanga, dreapta = '', cls = '') => `<button class="bif ${cls}" data-b="${e(id)}" aria-pressed="${!!on}"><i>${svg('bif')}</i><span>${stanga}</span>${dreapta ? `<em>${e(dreapta)}</em>` : ''}</button>`;
 
 // --- ecranul Azi
 function miscarea(p, d) { const m = plan.persoane[p].miscare[nrZi(d)]; return m.din && saptNr(d) < m.din ? m.pana : m.t }
+const CANT = /^([\d½¼¾.,]+(?: (?:g|kg|ml|l|lingur[ăi]|lingurițe?|linguriță|căni|cană|legătur[ăi]))?) (?:de )?(.+)$/;
+const mare = x => x[0].toUpperCase() + x.slice(1);
+const randuri = (l, fel = []) => `<ul class="ing">${l.map((x, i) => { const m = x.match(CANT); return `<li${fel[i] === undefined ? '' : ` class="f${fel[i]}"`}><span>${e(mare(m ? m[2] : x))}</span>${m ? `<em>${e(m[1])}</em>` : ''}</li>` }).join('')}</ul>`;
+const facute = (k, p) => p.bife.reduce((n, _, i) => n + (dep.ia(eu, `b|${k}|${i}`) ? 1 : 0), 0);
+function saptamana(d, p) { // banda cu zile: două săptămâni înapoi, două înainte
+  const a = azi0(), l0 = luni(a);
+  return `<div class="sapt">${[-2, -1, 0, 1, 2].map(s => `<div class="pag">${ZILE.map((nume, i) => {
+    const x = plus(l0, s * 7 + i), n = intre(a, x), f = facute(cheieZi(x), p);
+    return `<button data-zi="${n}" class="${n === 0 ? 'az' : ''}" ${n === intre(a, d) ? 'aria-current="date"' : ''} aria-label="${nume}, ${scurt(x)}${n <= 0 ? `, ${f} din ${p.bife.length} bifate` : ''}"><small>${LITERE[i]}</small><span>${n <= 0 ? inel(f, p.bife.length, 16, 3) : ''}<b>${x.getDate()}</b></span></button>`;
+  }).join('')}</div>`).join('')}</div>`;
+}
 function azi() {
   const acum = new Date(), d = plus(azi0(), zi), k = cheieZi(d), p = plan.persoane[eu], z = plan.meniu[meniuNr(d)][nrZi(d)], maine = plan.meniu[meniuNr(plus(d, 1))][nrZi(plus(d, 1))];
   const on = p.bife.map((_, i) => dep.ia(eu, `b|${k}|${i}`)), nr = on.filter(Boolean).length;
   const urm = zi === 0 ? masaUrmatoare(p.ore, acum, plan.ziua) : -1, n = saptNr(d);
   const tarziu = zi === 0 && cheieZi(acum) !== k; // a trecut miezul nopții, dar ziua voastră nu s-a terminat
-  const lista = l => `<ul>${l.map(x => `<li>${e(x)}</li>`).join('')}</ul>`;
-  return `<header class="sus"><div class="lat">
-    <div class="rand"><h1>${ZILE[nrZi(d)]}</h1><button class="rot" data-zi="-1" aria-label="Ziua dinainte">${svg('st')}</button><button class="rot" data-zi="1" aria-label="Ziua următoare">${svg('dr')}</button><button class="rot" data-mergi="setari" aria-label="Setări">${svg('roata')}</button></div>
-    <p>${scurt(d)}${n > 0 ? `, săptămâna ${n}` : ''}${z.forta ? ', zi de forță' : ''}${tarziu ? `. Ziua ține până la ${plan.ziua}:00` : ''}${zi ? ` <button class="azi" data-zi="0">Înapoi la azi</button>` : ''}</p>
-    ${zi <= 0 ? `<div class="pasi" role="img" aria-label="${nr} din ${on.length} bifate">${on.map((_, i) => `<i class="${i < nr ? 'a' : ''}"></i>`).join('')}</div>` : ''}
-  </div></header>
-  <div class="ordine"><div class="lat"><b>Întâi legumele</b>, apoi carnea, ouăle sau brânza, la urmă cartoful, orezul sau fructul.</div></div>
-  <main class="lat">
-    ${z.mese.map((m, i) => `<section class="masa ${i === urm ? 'acum' : ''}"><div class="cap"><span class="ora">${p.ore[i]}</span><div><h3>${e(m[eu].nume)}</h3><span class="fel">${e(m.masa)}</span></div></div>
-      <div class="por">${lista(m[eu].portie)}${m[eu].carb ? `<p class="carb">${m[eu].carb} g carbohidrați</p>` : ''}
-      <details data-d="${k}-${i}"><summary>Cum se face și porția ${eu === 'el' ? 'ei' : 'lui'}</summary><p>${e(m.cum)}</p><p style="margin-top:8px"><b>${e(plan.persoane[altul()].nume)}${m.el.nume !== m.ea.nume ? `: ${e(m[altul()].nume.toLowerCase())}` : ''}</b></p>${lista(m[altul()].portie)}</details></div></section>`).join('')}
-    ${maine.carne.length ? `<h2>${tarziu ? 'Mută acum' : e(plan.frig || 'Diseară, mută')} în frigider pentru ${zi ? 'ziua următoare' : 'mâine'}</h2><p>${maine.carne.map(e).join(', ')}</p>` : ''}
-    <h2>${zi > 0 ? 'De făcut' : `Bifează ce ai făcut (${nr} din ${on.length})`}</h2>
-    ${p.bife.map((t, i) => { const x = t === '{miscare}' ? `<b>Mișcarea zilei:</b> ${e(miscarea(eu, d))}` : e(t); return zi > 0 ? `<p style="padding:8px 0">${x}</p>` : bifa(`b|${k}|${i}`, on[i], x) }).join('')}
-    <h2>De ținut minte</h2><ul class="note">${p.note.map(x => `<li>${e(x)}</li>`).join('')}</ul>
+  const o = altul();
+  return cap(ZILE[nrZi(d)], `<p>${scurt(d)}${n > 0 ? `, săptămâna ${n}` : ''}</p>`,
+    `${zi ? '<button class="glas azi" data-zi="0">Azi</button>' : `<div class="scor" role="img" aria-label="${nr} din ${on.length} bifate">${inel(nr, on.length, 21, 6)}<b>${nr}</b></div>`}<button class="glas" data-mergi="setari" aria-label="Setări">${svg('roata')}</button>`, saptamana(d, p))
+  + `<main class="lat">
+    ${z.forta || tarziu ? `<p class="et2">${z.forta ? '<b>Zi de forță</b>' : ''}${tarziu ? `<span>Ziua ține până la ${plan.ziua}:00</span>` : ''}</p>` : ''}
+    <p class="ordine"><span class="f0">Întâi legume</span><span class="f1">apoi proteine</span><span class="f3">la urmă restul</span></p>
+    ${z.mese.map((m, i) => `<details class="card masa ${i === urm ? 'acum' : ''}" data-d="${k}-m${i}" ${i === urm ? 'open' : ''}><summary><span class="ora">${p.ore[i]}</span><div><h3>${e(m[eu].nume)}</h3><p>${i === urm ? '<b>Urmează</b>' : e(m.masa)}${m[eu].carb ? `, ${m[eu].carb} g carbohidrați` : ''}</p></div></summary>
+      ${randuri(m[eu].portie, m[eu].fel)}
+      <details class="cum" data-d="${k}-${i}"><summary>Cum se face și porția ${eu === 'el' ? 'ei' : 'lui'}</summary><p>${e(m.cum)}</p><h4>${e(plan.persoane[o].nume)}${m.el.nume !== m.ea.nume ? `: ${e(m[o].nume.toLowerCase())}` : ''}</h4>${randuri(m[o].portie, m[o].fel)}</details></details>`).join('')}
+    <h2>${zi > 0 ? 'De făcut' : 'De bifat'}${zi > 0 ? '' : `<small>${nr} din ${on.length}</small>`}</h2>
+    <div class="card lista">${p.bife.map((t, i) => { const x = t === '{miscare}' ? `<b>Mișcarea zilei:</b> ${e(miscarea(eu, d))}` : e(t); return zi > 0 ? `<p class="linie">${x}</p>` : bifa(`b|${k}|${i}`, on[i], x) }).join('')}</div>
+    ${maine.carne.length ? `<h2>Pentru ${zi ? 'ziua următoare' : 'mâine'}</h2><div class="card sfat"><i class="ico rece">${svg('frig')}</i><div><h3>${tarziu ? 'Mută acum' : e(plan.frig || 'Diseară, mută')} în frigider</h3>${randuri(maine.carne)}</div></div>` : ''}
+    <h2>De ținut minte</h2><div class="card lista">${p.note.map(x => `<p class="linie">${e(x)}</p>`).join('')}</div>
   </main>`;
 }
 
@@ -76,34 +94,34 @@ function lucruri(l) { // toate, cu cheia fiecăruia
 const adaugate = () => Object.entries(dep.doc('comun').d).filter(([k, x]) => k.startsWith('x|') && x.v).sort((a, b) => a[0] < b[0] ? -1 : 1);
 function cumparaturi() {
   if (sapt === null) sapt = nrZi(azi0()) === 6 ? 1 : 0; // duminica se cumpără pentru săptămâna care vine
-  return `<header class="sus"><div class="lat"><div class="rand"><h1>Cumpărături</h1></div><p id="numar"></p></div></header>
-  <main class="lat"><div class="seg">${['Săptămâna asta', 'Săptămâna viitoare'].map((t, i) => `<button data-sapt="${i}" aria-pressed="${sapt === i}">${t}</button>`).join('')}</div>
-  <form id="adauga"><input class="camp" id="nou" maxlength="80" placeholder="Adaugă ceva" aria-label="Adaugă ceva pe listă" autocomplete="off" enterkeyhint="done"><button class="plin">Adaugă</button></form>
+  return cap('Cumpărături', '<p id="zilele"></p>', '', '<div class="bar"><i id="bar"></i></div><p id="numar"></p>') + `<main class="lat">
+  ${segment('Săptămâna', ['Săptămâna asta', 'Săptămâna viitoare'].map((t, i) => [`data-sapt="${i}"`, t, sapt === i]))}
+  <form id="adauga" class="card adaug">${svg('plus')}<input id="nou" maxlength="80" placeholder="Adaugă ceva pe listă" aria-label="Adaugă ceva pe listă" autocomplete="off" enterkeyhint="done"><button>Adaugă</button></form>
   <div id="lista"></div></main>`;
 }
 function listaCump() {
   const l = plus(luni(azi0()), sapt * 7), k = cheieZi(l), c = plan.cumparaturi[meniuNr(l)], tot = lucruri(l), ad = adaugate();
   const luate = tot.filter(x => dep.ia('comun', x)).length + ad.filter(([, x]) => x.v.ok).length;
-  $('#numar').textContent = `${scurt(l)} – ${scurt(plus(l, 6))}: ${luate} din ${tot.length + ad.length} luate`;
-  $('#lista').innerHTML = (ad.length ? `<h2>Adăugate de voi</h2>${ad.map(([id, x]) => `<div style="display:flex;align-items:center">${bifa(id, x.v.ok, e(x.v.n), '', 'cump')}<button class="sterg" data-scoate="${e(id)}" aria-label="Scoate ${e(x.v.n)}">Scoate</button></div>`).join('')}` : '')
-    + c.map((s, i) => `<h2>${e(s.titlu)}</h2>${s.cand ? `<p class="slab">${e(s.cand)}</p>` : ''}${s.grupe.map(g => (g.titlu ? `<h3 class="gr">${e(g.titlu)}</h3>` : '') + g.lucruri.map(([n, q]) => bifa(`c|${k}|${i}|${n}`, dep.ia('comun', `c|${k}|${i}|${n}`), e(n), q, 'cump')).join('')).join('')}`).join('')
-    + `<h2>În cămară, o singură dată</h2>${plan.camara.map(n => bifa(`p|${n}`, dep.ia('comun', `p|${n}`), e(n), '', 'cump')).join('')}
-    <details data-d="schimb"><summary>Ce puneți dacă lipsește ceva</summary><table>${plan.schimburi.map(([a, b]) => `<tr><td>${e(a)}</td><td>${e(b)}</td></tr>`).join('')}</table></details>`;
+  const cate = tot.length + ad.length;
+  $('#zilele').textContent = `${scurt(l)} – ${scurt(plus(l, 6))}`; $('#numar').textContent = `${luate} din ${cate} luate`; $('#bar').style.width = `${100 * luate / cate}%`;
+  $('#lista').innerHTML = (ad.length ? `<h2>Adăugate de voi</h2><div class="card lista">${ad.map(([id, x]) => `<div class="cusr">${bifa(id, x.v.ok, e(x.v.n), '', 'cump')}<button class="sterg" data-scoate="${e(id)}" aria-label="Scoate ${e(x.v.n)}">Scoate</button></div>`).join('')}</div>` : '')
+    + c.map((s, i) => `<h2>${e(s.titlu)}</h2>${s.cand ? `<p class="slab">${e(mare(s.cand))}</p>` : ''}${s.grupe.map(g => (g.titlu ? `<h3 class="gr">${e(g.titlu)}</h3>` : '') + `<div class="card lista">${g.lucruri.map(([n, q]) => bifa(`c|${k}|${i}|${n}`, dep.ia('comun', `c|${k}|${i}|${n}`), e(n), q, 'cump')).join('')}</div>`).join('')}`).join('')
+    + `<h2>În cămară</h2><p class="slab">Se cumpără o singură dată</p><div class="card lista">${plan.camara.map(n => bifa(`p|${n}`, dep.ia('comun', `p|${n}`), e(n), '', 'cump')).join('')}</div>
+    <details class="card cum sch" data-d="schimb"><summary>Ce puneți dacă lipsește ceva</summary><dl>${plan.schimburi.map(([a, b]) => `<dt>${e(a)}</dt><dd>${e(b)}</dd>`).join('')}</dl></details>`;
 }
 
 // --- ecranul Talia
 const masuri = () => Object.entries(dep.doc(eu).d).filter(([k, x]) => k.startsWith('t|') && typeof x.v === 'number').map(([k, x]) => [k.slice(2), x.v]).sort((a, b) => a[0] < b[0] ? -1 : 1);
 function talia() {
-  return `<header class="sus"><div class="lat"><div class="rand"><h1>Talia</h1></div><p>O dată pe săptămână, duminică la trezire, la nivelul buricului.</p></div></header>
-  <main class="lat"><div id="cifre"></div>
-  <form id="masoara"><label class="et">Centimetri<input class="camp" id="cm" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="de exemplu 92,5"></label><label class="et">Ziua<input class="camp" id="cand" type="date" value="${cheieZi(azi0())}" max="${cheieZi(new Date())}"></label><button class="plin" style="flex:1 1 100%">Salvează</button></form>
-  <p class="gres" id="grescm" role="alert"></p><div id="istoric"></div></main>`;
+  return cap('Talia', '<p>Duminică la trezire, la nivelul buricului</p>') + `<main class="lat"><div id="cifre"></div>
+  <form id="masoara"><div class="card lista"><label class="linie camp">Centimetri<input id="cm" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="0,0"></label><label class="linie camp">Ziua<input id="cand" type="date" value="${cheieZi(azi0())}" max="${cheieZi(new Date())}"></label></div><p class="gres" id="grescm" role="alert"></p><button class="plin">Salvează</button></form>
+  <div id="istoric"></div></main>`;
 }
 function cifre() {
   const m = masuri(), u = m.at(-1), p = m[0], dif = m.length > 1 ? Math.round((u[1] - p[1]) * 10) / 10 : 0;
-  $('#cifre').innerHTML = !m.length ? '<p style="margin-top:22px">Pune prima măsurătoare. De la a doua apare graficul.</p>'
-    : `<p class="cifra">${cifra(u[1])} <small>cm, ${scurt(dinCheie(u[0]))}</small></p>${m.length > 1 ? `<p style="margin-top:8px">${dif < 0 ? `Cu ${cifra(-dif)} cm mai puțin` : dif > 0 ? `Cu ${cifra(dif)} cm mai mult` : 'La fel ca'} ${dif ? 'decât' : ''} la început (${scurt(dinCheie(p[0]))}).</p>` : ''}${m.length > 1 ? '<svg class="graf" id="graf" role="img" aria-label="Graficul taliei"></svg>' : ''}`;
-  $('#istoric').innerHTML = m.length ? `<h2>Măsurători</h2><ul class="ist">${[...m].reverse().map(([k, v]) => `<li><span>${scurt(dinCheie(k))}</span><b>${cifra(v)} cm</b><button class="sterg" data-sterge="t|${k}" aria-label="Șterge măsurătoarea din ${scurt(dinCheie(k))}">Șterge</button></li>`).join('')}</ul>` : '';
+  $('#cifre').innerHTML = !m.length ? '<div class="card gol0"><h3>Pune prima măsurătoare</h3><p>De la a doua apare graficul.</p></div>'
+    : `<div class="card tal"><p class="cifra">${cifra(u[1])}<small> cm</small></p><p class="slab">${mare(scurt(dinCheie(u[0])))}${m.length > 1 ? `. ${dif < 0 ? `Cu ${cifra(-dif)} cm mai puțin` : dif > 0 ? `Cu ${cifra(dif)} cm mai mult` : 'La fel ca'} ${dif ? 'decât' : ''} la început.` : ''}</p>${m.length > 1 ? '<svg class="graf" id="graf" role="img" aria-label="Graficul taliei"></svg>' : ''}</div>`;
+  $('#istoric').innerHTML = m.length ? `<h2>Măsurători</h2><div class="card lista">${[...m].reverse().map(([k, v]) => `<div class="linie ist"><span>${mare(scurt(dinCheie(k)))}</span><b>${cifra(v)} cm</b><button class="sterg" data-sterge="t|${k}" aria-label="Șterge măsurătoarea din ${scurt(dinCheie(k))}">Șterge</button></div>`).join('')}</div>` : '';
   deseneaza(m);
 }
 function deseneaza(m) {
@@ -111,6 +129,8 @@ function deseneaza(m) {
   const W = g.clientWidth, H = g.clientHeight, v = m.map(x => x[1]), a = Math.floor(Math.min(...v) - 1), b = Math.ceil(Math.max(...v) + 1), z0 = dinCheie(m[0][0]), zile = Math.max(1, intre(z0, dinCheie(m.at(-1)[0])));
   const x = k => 38 + (W - 54) * intre(z0, dinCheie(k)) / zile, y = c => 12 + (H - 44) * (b - c) / (b - a), pas = Math.max(1, Math.ceil((b - a) / 4));
   let s = ''; for (let c = a; c <= b; c += pas) s += `<line class="l" x1="38" x2="${W}" y1="${y(c)}" y2="${y(c)}"/><text x="0" y="${y(c) + 4}">${c}</text>`;
+  const cale = m.map(([k, c]) => `${x(k).toFixed(1)} ${y(c).toFixed(1)}`).join('L'), jos = y(a);
+  s += `<defs><linearGradient id="umbra" x2="0" y2="1"><stop class="u1"/><stop class="u2" offset="1"/></linearGradient></defs><path fill="url(#umbra)" d="M${cale}L${x(m.at(-1)[0]).toFixed(1)} ${jos}L38 ${jos}Z"/>`;
   s += `<path class="t" d="M${m.map(([k, c]) => `${x(k).toFixed(1)} ${y(c).toFixed(1)}`).join('L')}"/>${m.map(([k, c]) => `<circle cx="${x(k).toFixed(1)}" cy="${y(c).toFixed(1)}" r="5"/>`).join('')}`;
   s += `<text x="38" y="${H - 6}">${scurt(z0)}</text><text x="${W}" y="${H - 6}" text-anchor="end">${scurt(dinCheie(m.at(-1)[0]))}</text>`;
   g.innerHTML = s;
@@ -121,30 +141,31 @@ let aratQr = false;
 const legatura = () => `${local ? location.origin + '/' : location.origin + location.pathname}#k=${dep.cheie}`;
 function setari() {
   const s = start();
-  return `<header class="sus"><div class="lat"><div class="rand"><h1>Setări</h1><button class="rot" data-mergi="azi" aria-label="Închide">${svg('x')}</button></div></div></header>
-  <main class="lat"><h2>Cine folosește telefonul acesta</h2><div class="seg">${['el', 'ea'].map(p => `<button data-eu="${p}" aria-pressed="${eu === p}">${e(plan.persoane[p].nume)}</button>`).join('')}</div>
-  <h2>Când începe prima săptămână</h2><p>Luni, ${scurt(s)} ${s.getFullYear()}. Se schimbă pe ambele telefoane.</p>
-  <button class="gol" data-start="7">Mută cu o săptămână mai târziu</button><button class="gol" data-start="-7">Mută cu o săptămână mai devreme</button>
-  <h2>Pune aplicația pe alt telefon</h2><p>Deschide camera pe celălalt telefon și îndreapt-o spre cod. Codul conține cheia, deci nu îl arăta altcuiva și nu îi face poză.</p>
-  ${aratQr ? `<div class="qr">${qrSvg(legatura())}</div><button class="gol" data-qr="0">Ascunde codul</button>` : '<button class="plin" data-qr="1">Arată codul</button>'}
-  <h2>Telefonul acesta</h2><p id="ultima"></p><p class="slab">Versiunea ${VERSIUNE}</p><button class="gol" data-iesi="1">Scoate cheia din telefonul acesta</button></main>`;
+  return cap('Setări', '', '<button class="glas azi" data-mergi="azi">Gata</button>') + `<main class="lat">
+  <h2>Al cui e telefonul</h2>${segment('Al cui e telefonul', ['el', 'ea'].map(p => [`data-eu="${p}"`, e(plan.persoane[p].nume), eu === p]))}
+  <h2>Prima săptămână</h2><div class="card lista"><p class="linie">Începe luni, ${scurt(s)} ${s.getFullYear()}</p><button class="linie leg" data-start="7">Mută cu o săptămână mai târziu</button><button class="linie leg" data-start="-7">Mută cu o săptămână mai devreme</button></div><p class="slab sub">Se schimbă pe ambele telefoane.</p>
+  <h2>Pe alt telefon</h2><div class="card lista">${aratQr ? `<div class="qr">${qrSvg(legatura())}</div><button class="linie leg" data-qr="0">Ascunde codul</button>` : '<button class="linie leg" data-qr="1">Arată codul</button>'}</div><p class="slab sub">Îndreaptă camera celuilalt telefon spre cod. Codul conține cheia, deci nu îl arăta altcuiva și nu îi face poză.</p>
+  <h2>Telefonul acesta</h2><div class="card lista"><p class="linie" id="ultima"></p><p class="linie ist"><span>Versiunea</span><em>${VERSIUNE}</em></p><button class="linie leg rosu" data-iesi="1">Scoate cheia din telefonul acesta</button></div></main>`;
 }
 
 // --- desenat
 const PAG = { azi, cumparaturi, talia, setari };
 function deschise(f) { // păstrează ce era desfăcut
-  const d = new Set([...document.querySelectorAll('details[open]')].map(x => x.dataset.d)); f();
-  document.querySelectorAll('details').forEach(x => { if (d.has(x.dataset.d)) x.open = true });
+  const toate = [...document.querySelectorAll('details')], erau = new Set(toate.map(x => x.dataset.d)), d = new Set(toate.filter(x => x.open).map(x => x.dataset.d)); f();
+  document.querySelectorAll('details').forEach(x => { if (d.has(x.dataset.d)) x.open = true; else if (erau.has(x.dataset.d)) x.open = false });
 }
 function parti() { if (pagina === 'cumparaturi') listaCump(); if (pagina === 'talia') cifre(); if (pagina === 'setari') $('#ultima').textContent = textUltima() }
 function deseneazaTot(sus) {
   ziuaVazuta = cheieZi(azi0());
   deschise(() => {
-    ecran.innerHTML = PAG[pagina]() + `<div class="stare" role="status"></div><nav class="jos"><div>${[['azi', 'azi', 'Azi'], ['cumparaturi', 'cos', 'Cumpărături'], ['talia', 'talie', 'Talia']].map(([p, s, t]) => `<button data-mergi="${p}" ${pagina === p ? 'aria-current="page"' : ''}>${svg(s)}${t}</button>`).join('')}</div></nav>`;
+    ecran.innerHTML = PAG[pagina]() + `<div class="stare" role="status"></div><nav class="jos" aria-label="Ecrane"><div>${[['azi', 'azi', 'Azi'], ['cumparaturi', 'cos', 'Cumpărături'], ['talia', 'talie', 'Talia']].map(([p, s, t]) => `<button data-mergi="${p}" ${pagina === p ? 'aria-current="page"' : ''}>${svg(s)}${t}</button>`).join('')}</div></nav>`;
     parti();
   });
-  arataStare(); if (sus) scrollTo(0, 0);
+  const b = $('.sapt'); if (b) b.scrollLeft = $('.sapt [aria-current]')?.closest('.pag').offsetLeft - b.offsetLeft;
+  arataStare(); if (sus) { scrollTo(0, 0); $('main').classList.add('vine') } derulat();
 }
+const derulat = () => document.body.classList.toggle('derulat', scrollY > 44);
+addEventListener('scroll', derulat, { passive: true });
 function improspateaza() { // fără să strice ce scrii
   if (pagina === 'azi') deseneazaTot(); else if (pagina !== 'setari') deschise(parti); else parti();
 }
@@ -193,9 +214,11 @@ ecran.addEventListener('click', ev => {
   if (d.b) {
     const doc = d.b.startsWith('b|') ? eu : 'comun', v = b.getAttribute('aria-pressed') !== 'true';
     pune(doc, d.b, d.b.startsWith('x|') ? { ...dep.ia(doc, d.b), ok: v } : v ? 1 : 0);
-    const loc = b.dataset.b; improspateaza(); document.querySelector(`[data-b="${CSS.escape(loc)}"]`)?.focus({ preventScroll: true });
+    const loc = b.dataset.b; const vechi = $('.scor .p')?.getAttribute('stroke-dashoffset'); improspateaza(); const el = document.querySelector(`[data-b="${CSS.escape(loc)}"]`); el?.focus({ preventScroll: true });
+    if (v) { el?.classList.add('pop'); navigator.vibrate?.(8) }
+    const arc = $('.scor .p'); if (arc) arc.animate([{ strokeDashoffset: vechi ?? arc.getAttribute('stroke-dasharray') }, {}], { duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 450, easing: 'cubic-bezier(.2,.8,.2,1)' });
   } else if (d.mergi) { pagina = d.mergi; aratQr = false; deseneazaTot(true) }
-  else if (d.zi) { zi = d.zi === '0' ? 0 : zi + Number(d.zi); deseneazaTot(true) }
+  else if (d.zi) { zi = Number(d.zi); deseneazaTot(true) }
   else if (d.sapt) { sapt = Number(d.sapt); deseneazaTot() }
   else if (d.scoate) { pune('comun', d.scoate, null); parti() }
   else if (d.sterge) { pune(eu, d.sterge, null); parti() }
@@ -218,8 +241,8 @@ ecran.addEventListener('submit', ev => {
 
 // --- intrarea
 function intrare(mesaj = '') {
-  ecran.innerHTML = `<div class="intra"><div class="lat"><h1>Acasă</h1><p>Pagina e goală până pui cheia. Cheia rămâne doar în telefonul acesta.</p>
-  <form id="cheia"><input class="camp" id="k" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cheia" aria-label="Cheia" style="flex:1 1 100%"><button class="plin" style="flex:1 1 100%">Deschide</button></form>
+  ecran.innerHTML = `<div class="intra"><div class="lat"><img src="icoane/192.png" alt="" width="84" height="84"><h1>Acasă</h1><p>Pagina e goală până pui cheia. Cheia rămâne doar în telefonul acesta.</p>
+  <form id="cheia"><input class="camp" id="k" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cheia" aria-label="Cheia"><button class="plin">Deschide</button></form>
   <button class="gol" id="lipeste">Lipește cheia</button><p class="gres" role="alert">${e(mesaj)}</p></div></div>`;
   $('#lipeste').onclick = async () => { try { incearca(await navigator.clipboard.readText()) } catch { $('.gres').textContent = 'Ține apăsat în căsuță și alege Lipește.' } };
 }
