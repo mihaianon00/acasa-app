@@ -2,7 +2,7 @@ import { Depozit, EroareCheie, EroareLoc } from './sync.js';
 import { qrSvg } from './qr.js';
 import { ziCurenta, masaUrmatoare } from './zile.js';
 
-const VERSIUNE = 2;
+const VERSIUNE = 3;
 
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const PROPRIETAR = local ? 'proba' : location.hostname.split('.')[0];
@@ -60,7 +60,7 @@ function azi() {
     ${z.mese.map((m, i) => `<section class="masa ${i === urm ? 'acum' : ''}"><div class="cap"><span class="ora">${p.ore[i]}</span><div><h3>${e(m[eu].nume)}</h3><span class="fel">${e(m.masa)}</span></div></div>
       <div class="por">${lista(m[eu].portie)}${m[eu].carb ? `<p class="carb">${m[eu].carb} g carbohidrați</p>` : ''}
       <details data-d="${k}-${i}"><summary>Cum se face și porția ${eu === 'el' ? 'ei' : 'lui'}</summary><p>${e(m.cum)}</p><p style="margin-top:8px"><b>${e(plan.persoane[altul()].nume)}${m.el.nume !== m.ea.nume ? `: ${e(m[altul()].nume.toLowerCase())}` : ''}</b></p>${lista(m[altul()].portie)}</details></div></section>`).join('')}
-    ${maine.carne.length ? `<h2>${tarziu ? 'Mută acum' : 'Diseară, mută'} în frigider pentru ${zi ? 'ziua următoare' : 'mâine'}</h2><p>${maine.carne.map(e).join(', ')}</p>` : ''}
+    ${maine.carne.length ? `<h2>${tarziu ? 'Mută acum' : e(plan.frig || 'Diseară, mută')} în frigider pentru ${zi ? 'ziua următoare' : 'mâine'}</h2><p>${maine.carne.map(e).join(', ')}</p>` : ''}
     <h2>${zi > 0 ? 'De făcut' : `Bifează ce ai făcut (${nr} din ${on.length})`}</h2>
     ${p.bife.map((t, i) => { const x = t === '{miscare}' ? `<b>Mișcarea zilei:</b> ${e(miscarea(eu, d))}` : e(t); return zi > 0 ? `<p style="padding:8px 0">${x}</p>` : bifa(`b|${k}|${i}`, on[i], x) }).join('')}
     <h2>De ținut minte</h2><ul class="note">${p.note.map(x => `<li>${e(x)}</li>`).join('')}</ul>
