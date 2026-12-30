@@ -1,6 +1,6 @@
 // Ține pagina în telefon, ca să se deschidă și fără semnal. Datele nu trec pe aici.
 // O versiune se ia întreagă sau deloc: toate fișierele vin din aceeași cutie, iar la o versiune nouă pagina se reîncarcă singură.
-const NR = 6, NUME = 'acasa-' + NR;
+const NR = 7, NUME = 'acasa-' + NR;
 const FISIERE = ['./', 'app.css', 'app.js', 'sync.js', 'qr.js', 'zile.js', 'desene.js', 'manifest.webmanifest', 'icoane/192.png', 'icoane/180.png'];
 const ale = k => k.filter(x => /^acasa-\d+$/.test(x));
 self.addEventListener('install', e => e.waitUntil((async () => {
