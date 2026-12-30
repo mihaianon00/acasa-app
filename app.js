@@ -1,8 +1,9 @@
 import { Depozit, EroareCheie, EroareLoc } from './sync.js';
 import { qrSvg } from './qr.js';
-import { ziCurenta, masaUrmatoare } from './zile.js';
+import { ziCurenta, masaUrmatoare, litera } from './zile.js';
+import { DESENE } from './desene.js';
 
-const VERSIUNE = 4;
+const VERSIUNE = 5;
 
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const PROPRIETAR = local ? 'proba' : location.hostname.split('.')[0];
@@ -31,6 +32,8 @@ const azi0 = () => ziCurenta(new Date(), plan?.ziua);                 // „azi�
 const start = () => dinCheie(dep.ia('comun', 'start') || plan.start);
 const saptNr = d => Math.floor(intre(start(), d) / 7) + 1;           // 1 = prima săptămână
 const meniuNr = d => (((saptNr(d) - 1) % 2) + 2) % 2;                 // 0 sau 1
+const startA = () => dinCheie(dep.ia('comun', 'starta') || plan.antren?.start || plan.start);
+const saptA = d => Math.floor(intre(startA(), d) / 7) + 1;            // săptămâna de antrenament
 const altul = () => eu === 'el' ? 'ea' : 'el';
 
 const semn = {
@@ -52,7 +55,33 @@ const segment = (nume, l) => `<div class="seg" role="group" aria-label="${nume}"
 const bifa = (id, on, stanga, dreapta = '', cls = '') => `<button class="bif ${cls}" data-b="${e(id)}" aria-pressed="${!!on}"><i>${svg('bif')}</i><span>${stanga}</span>${dreapta ? `<em>${e(dreapta)}</em>` : ''}</button>`;
 
 // --- ecranul Azi
-function miscarea(p, d) { const m = plan.persoane[p].miscare[nrZi(d)]; return m.din && saptNr(d) < m.din ? m.pana : m.t }
+function miscarea(p, d) { const m = plan.persoane[p].miscare[nrZi(d)]; return m.din && saptA(d) < m.din ? m.pana : m.t }
+const eForta = d => miscarea(eu, d) === 'Forță';
+function ziuaAB(d) { for (let i = 0; i < 7; i++) { const x = plus(d, -i); if (eForta(x)) return litera(saptA(x), nrZi(x)) } return 'A' }
+
+// --- antrenamentul
+const cheieG = (k, id) => `g|${k}|${id}`;
+function ultimaKg(k, id) { // ultima greutate notată înainte de ziua k
+  let r = null; for (const [c, x] of Object.entries(dep.doc(eu).d)) { const [g, z, i] = c.split('|'); if (g === 'g' && i === id && z < k && x.v?.kg && (!r || z > r[0])) r = [z, x.v.kg] } return r;
+}
+const locul = () => plan.antren.loc.find(l => l.id === mem.getItem('acasa:unde')) || plan.antren.loc[0];
+const listaEx = d => locul().zile[ziuaAB(d)];
+function antrenament(d, k) {
+  if (!plan.antren) return '';
+  const L = locul(), n = Math.max(1, saptA(d)), l = listaEx(d), facut = l.filter(x => dep.ia(eu, cheieG(k, x.id))?.ok).length, scurt3 = L.id === 'scurt';
+  const serii = scurt3 || n < 3 ? 2 : 3, rep = L.rep || (scurt3 || n < 5 ? '10' : '8–12'), rez = plan.antren.rezerva?.[eu] || (n < 3 ? 4 : n < 5 ? 3 : 2);
+  const corp = `${segment('Unde', plan.antren.loc.map(x => [`data-unde="${x.id}"`, e(x.nume), x === L]))}
+    <p class="slab reg">${scurt3 ? `${serii} ture, câte ${rep} repetări` : `${serii} serii × ${rep} repetări, întoarcere lentă`}. Te oprești când ai mai putea face ${rez}.</p>
+    <div class="card lista">${l.map(x => { const q = plan.antren.ex[x.id], c = cheieG(k, x.id), v = dep.ia(eu, c) || {}, u = ultimaKg(k, x.id), sub = [q.rep, v.kg ? `${cifra(v.kg)} kg` : u ? `data trecută ${cifra(u[1])} kg` : ''].filter(Boolean).join(', ');
+      return `<div class="exr">${zi > 0 ? '' : `<button class="cerc" data-g="${c}" aria-pressed="${!!v.ok}" aria-label="${e(q.n)}, făcut"><i>${svg('bif')}</i></button>`}<details class="${zi > 0 ? 'fara' : ''}" data-d="${k}-g-${x.id}"><summary><span>${e(q.n)}${sub ? `<small>${e(sub)}</small>` : ''}</span></summary>
+        <div class="des">${DESENE[x.id] || ''}</div><p>${e(q.cum)}</p><p class="at">${e(q.at)}</p><p class="slab">Lucrează: ${e(q.m)}. În engleză: <span lang="en">${e(q.en)}</span>.</p><p class="slab">Prima dată: ${e(x[eu])}.</p>
+        ${q.pas && zi <= 0 ? `<div class="kg" data-k="${c}" data-p="${q.pas}" data-de="${u ? u[1] : x['k' + eu]}"><button data-kg="-1" aria-label="Mai puțin">−</button><label><input inputmode="decimal" maxlength="5" value="${v.kg ? cifra(v.kg) : ''}" placeholder="${cifra(u ? u[1] : x['k' + eu])}" aria-label="Greutatea, în kilograme">kg</label><button data-kg="1" aria-label="Mai mult">+</button></div>` : ''}</details></div>` }).join('')}</div>`;
+  return eForta(d) ? `<h2>Antrenament, ziua ${ziuaAB(d)}${zi > 0 ? '' : `<small>${facut} din ${l.length}</small>`}</h2>${corp}` : `<details class="alt" data-d="${k}-alt"><summary>Antrenament, dacă l-ați mutat ${zi ? 'în ziua asta' : 'pe azi'}</summary>${corp}</details>`;
+}
+function puneG(c, v) {
+  pune(eu, c, { ...dep.ia(eu, c), ...v }); const k = c.split('|')[1], d = dinCheie(k);
+  if (v.ok && eForta(d) && listaEx(d).every(x => dep.ia(eu, cheieG(k, x.id))?.ok)) pune(eu, `b|${k}|${plan.persoane[eu].bife.indexOf('{miscare}')}`, 1); // toate făcute: și mișcarea zilei
+}
 const CANT = /^([\d½¼¾.,]+(?: (?:g|kg|ml|l|lingur[ăi]|lingurițe?|linguriță|căni|cană|legătur[ăi]))?) (?:de )?(.+)$/;
 const mare = x => x[0].toUpperCase() + x.slice(1);
 const randuri = (l, fel = []) => `<ul class="ing">${l.map((x, i) => { const m = x.match(CANT); return `<li${fel[i] === undefined ? '' : ` class="f${fel[i]}"`}><span>${e(mare(m ? m[2] : x))}</span>${m ? `<em>${e(m[1])}</em>` : ''}</li>` }).join('')}</ul>`;
@@ -73,13 +102,14 @@ function azi() {
   return cap(ZILE[nrZi(d)], `<p>${scurt(d)}${n > 0 ? `, săptămâna ${n}` : ''}</p>`,
     `${zi ? '<button class="glas azi" data-zi="0">Azi</button>' : `<div class="scor" role="img" aria-label="${nr} din ${on.length} bifate">${inel(nr, on.length, 21, 6)}<b>${nr}</b></div>`}<button class="glas" data-mergi="setari" aria-label="Setări">${svg('roata')}</button>`, saptamana(d, p))
   + `<main class="lat">
-    ${z.forta || tarziu ? `<p class="et2">${z.forta ? '<b>Zi de forță</b>' : ''}${tarziu ? `<span>Ziua ține până la ${plan.ziua}:00</span>` : ''}</p>` : ''}
+    ${eForta(d) || tarziu ? `<p class="et2">${eForta(d) ? '<b>Zi de forță</b>' : ''}${tarziu ? `<span>Ziua ține până la ${plan.ziua}:00</span>` : ''}</p>` : ''}
     <p class="ordine"><span class="f0">Întâi legume</span><span class="f1">apoi proteine</span><span class="f3">la urmă restul</span></p>
     ${z.mese.map((m, i) => `<details class="card masa ${i === urm ? 'acum' : ''}" data-d="${k}-m${i}" ${i === urm ? 'open' : ''}><summary><span class="ora">${p.ore[i]}</span><div><h3>${e(m[eu].nume)}</h3><p>${i === urm ? '<b>Urmează</b>' : e(m.masa)}${m[eu].carb ? `, ${m[eu].carb} g carbohidrați` : ''}</p></div></summary>
       ${randuri(m[eu].portie, m[eu].fel)}
       <details class="cum" data-d="${k}-${i}"><summary>Cum se face și porția ${eu === 'el' ? 'ei' : 'lui'}</summary><p>${e(m.cum)}</p><h4>${e(plan.persoane[o].nume)}${m.el.nume !== m.ea.nume ? `: ${e(m[o].nume.toLowerCase())}` : ''}</h4>${randuri(m[o].portie, m[o].fel)}</details></details>`).join('')}
+    ${antrenament(d, k)}
     <h2>${zi > 0 ? 'De făcut' : 'De bifat'}${zi > 0 ? '' : `<small>${nr} din ${on.length}</small>`}</h2>
-    <div class="card lista">${p.bife.map((t, i) => { const x = t === '{miscare}' ? `<b>Mișcarea zilei:</b> ${e(miscarea(eu, d))}` : e(t); return zi > 0 ? `<p class="linie">${x}</p>` : bifa(`b|${k}|${i}`, on[i], x) }).join('')}</div>
+    <div class="card lista">${p.bife.map((t, i) => { const x = t === '{miscare}' ? `<b>Mișcarea zilei:</b> ${e(miscarea(eu, d))}${eForta(d) ? `, ziua ${ziuaAB(d)}` : ''}` : e(t); return zi > 0 ? `<p class="linie">${x}</p>` : bifa(`b|${k}|${i}`, on[i], x) }).join('')}</div>
     ${maine.carne.length ? `<h2>Pentru ${zi ? 'ziua următoare' : 'mâine'}</h2><div class="card sfat"><i class="ico rece">${svg('frig')}</i><div><h3>${tarziu ? 'Mută acum' : e(plan.frig || 'Diseară, mută')} în frigider</h3>${randuri(maine.carne)}</div></div>` : ''}
     <h2>De ținut minte</h2><div class="card lista">${p.note.map(x => `<p class="linie">${e(x)}</p>`).join('')}</div>
   </main>`;
@@ -143,7 +173,8 @@ function setari() {
   const s = start();
   return cap('Setări', '', '<button class="glas azi" data-mergi="azi">Gata</button>') + `<main class="lat">
   <h2>Al cui e telefonul</h2>${segment('Al cui e telefonul', ['el', 'ea'].map(p => [`data-eu="${p}"`, e(plan.persoane[p].nume), eu === p]))}
-  <h2>Prima săptămână</h2><div class="card lista"><p class="linie">Începe luni, ${scurt(s)} ${s.getFullYear()}</p><button class="linie leg" data-start="7">Mută cu o săptămână mai târziu</button><button class="linie leg" data-start="-7">Mută cu o săptămână mai devreme</button></div><p class="slab sub">Se schimbă pe ambele telefoane.</p>
+  <h2>Prima săptămână de meniu</h2><div class="card lista"><p class="linie">Începe luni, ${scurt(s)} ${s.getFullYear()}</p><button class="linie leg" data-start="7">Mută cu o săptămână mai târziu</button><button class="linie leg" data-start="-7">Mută cu o săptămână mai devreme</button></div><p class="slab sub">Se schimbă pe ambele telefoane.</p>
+  ${plan.antren ? `<h2>Prima săptămână de sală</h2><div class="card lista"><p class="linie">Începe luni, ${scurt(startA())} ${startA().getFullYear()}</p><button class="linie leg" data-starta="7">Mută cu o săptămână mai târziu</button><button class="linie leg" data-starta="-7">Mută cu o săptămână mai devreme</button></div>` : ''}
   <h2>Pe alt telefon</h2><div class="card lista">${aratQr ? `<div class="qr">${qrSvg(legatura())}</div><button class="linie leg" data-qr="0">Ascunde codul</button>` : '<button class="linie leg" data-qr="1">Arată codul</button>'}</div><p class="slab sub">Îndreaptă camera celuilalt telefon spre cod. Codul conține cheia, deci nu îl arăta altcuiva și nu îi face poză.</p>
   <h2>Telefonul acesta</h2><div class="card lista"><p class="linie" id="ultima"></p><p class="linie ist"><span>Versiunea</span><em>${VERSIUNE}</em></p><button class="linie leg rosu" data-iesi="1">Scoate cheia din telefonul acesta</button></div></main>`;
 }
@@ -167,6 +198,7 @@ function deseneazaTot(sus) {
 const derulat = () => document.body.classList.toggle('derulat', scrollY > 44);
 addEventListener('scroll', derulat, { passive: true });
 function improspateaza() { // fără să strice ce scrii
+  if (document.activeElement?.matches('.kg input')) return; // nu stricăm ce se scrie
   if (pagina === 'azi') deseneazaTot(); else if (pagina !== 'setari') deschise(parti); else parti();
 }
 
@@ -217,7 +249,15 @@ ecran.addEventListener('click', ev => {
     const loc = b.dataset.b; const vechi = $('.scor .p')?.getAttribute('stroke-dashoffset'); improspateaza(); const el = document.querySelector(`[data-b="${CSS.escape(loc)}"]`); el?.focus({ preventScroll: true });
     if (v) { el?.classList.add('pop'); navigator.vibrate?.(8) }
     const arc = $('.scor .p'); if (arc) arc.animate([{ strokeDashoffset: vechi ?? arc.getAttribute('stroke-dasharray') }, {}], { duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 450, easing: 'cubic-bezier(.2,.8,.2,1)' });
-  } else if (d.mergi) { pagina = d.mergi; aratQr = false; deseneazaTot(true) }
+  } else if (d.g) {
+    const v = b.getAttribute('aria-pressed') !== 'true'; puneG(d.g, { ok: v }); improspateaza();
+    const el = document.querySelector(`[data-g="${CSS.escape(d.g)}"]`); el?.focus({ preventScroll: true }); if (v) { el?.classList.add('pop'); navigator.vibrate?.(8) }
+  } else if (d.kg) {
+    const c = b.closest('.kg').dataset, are = dep.ia(eu, c.k)?.kg, kg = Math.max(0, Math.round((are ? are + d.kg * c.p : Number(c.de)) * 10) / 10);
+    puneG(c.k, { kg }); improspateaza(); document.querySelector(`.kg[data-k="${CSS.escape(c.k)}"] [data-kg="${d.kg}"]`)?.focus({ preventScroll: true });
+  } else if (d.unde) { mem.setItem('acasa:unde', d.unde); improspateaza() }
+  else if (d.starta) { pune('comun', 'starta', cheieZi(plus(startA(), Number(d.starta)))); deseneazaTot() }
+  else if (d.mergi) { pagina = d.mergi; aratQr = false; deseneazaTot(true) }
   else if (d.zi) { zi = Number(d.zi); deseneazaTot(true) }
   else if (d.sapt) { sapt = Number(d.sapt); deseneazaTot() }
   else if (d.scoate) { pune('comun', d.scoate, null); parti() }
@@ -226,6 +266,11 @@ ecran.addEventListener('click', ev => {
   else if (d.start) { pune('comun', 'start', cheieZi(plus(start(), Number(d.start)))); deseneazaTot() }
   else if (d.qr) { aratQr = d.qr === '1'; deseneazaTot(); if (aratQr) $('.qr').scrollIntoView({ block: 'center' }) }
   else if (d.iesi) { if (b.dataset.sigur) { for (const k of ['cheie', 'eu', 'plan', 'ultima', 'doc:el', 'doc:ea', 'doc:comun']) mem.removeItem('acasa:' + k); location.replace(location.pathname) } else { b.dataset.sigur = 1; b.textContent = dep.deTrimis() ? 'Ai bife netrimise, se pierd. Atinge iar ca să o scoți' : 'Sigur? Atinge încă o dată' } }
+});
+ecran.addEventListener('change', ev => {
+  if (!ev.target.matches('.kg input')) return;
+  const v = Math.round(parseFloat(ev.target.value.replace(',', '.')) * 10) / 10; ev.target.blur();
+  if (v >= 0 && v <= 400) puneG(ev.target.closest('.kg').dataset.k, { kg: v }); improspateaza();
 });
 ecran.addEventListener('submit', ev => {
   ev.preventDefault();
