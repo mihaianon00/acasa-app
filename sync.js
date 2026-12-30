@@ -82,6 +82,15 @@ export class Depozit {
     return true;
   }
 
+  // ghidul: se schimbă rar, deci se cere rar
+  ghid() { return this.#citMem('ghid')?.d || null }
+  async aduGhid() {
+    const r = await this.#citeste('ghid.json', this.#citMem('ghid')?.etag);
+    if (r.stare !== 200) return false;
+    this.#scrMem('ghid', { d: r.d, etag: r.etag });
+    return true;
+  }
+
   // întoarce true dacă a venit ceva nou de pe celălalt telefon
   async sincDoc(n) {
     const x = this.doc(n), cale = `stare/${n}.json`; let nou = false;

@@ -3,7 +3,7 @@ import { qrSvg } from './qr.js';
 import { ziCurenta, masaUrmatoare, litera } from './zile.js';
 import { DESENE } from './desene.js';
 
-const VERSIUNE = 7;
+const VERSIUNE = 8;
 
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const PROPRIETAR = local ? 'proba' : location.hostname.split('.')[0];
@@ -27,7 +27,7 @@ const scurt = d => `${d.getDate()} ${LUNI[d.getMonth()]}`;
 const cifra = n => String(n).replace('.', ',');
 
 // --- stare
-let dep = null, plan = null, eu = mem.getItem('acasa:eu'), pagina = 'azi', zi = 0, sapt = null, ziuaVazuta = '';
+let dep = null, plan = null, ghid = null, ghidCand = 0, eu = mem.getItem('acasa:eu'), pagina = 'azi', zi = 0, sapt = null, ziuaVazuta = '';
 const azi0 = () => ziCurenta(new Date(), plan?.ziua);                 // „azi” al vostru, nu al calendarului
 const start = () => dinCheie(dep.ia('comun', 'start') || plan.start);
 const saptNr = d => Math.floor(intre(start(), d) / 7) + 1;           // 1 = prima săptămână
@@ -44,6 +44,9 @@ const semn = {
   roata: '<path d="M4 8h8m5 0h3M4 16h3m5 0h8"/><circle cx="14.5" cy="8" r="2.4"/><circle cx="9.5" cy="16" r="2.4"/>',
   frig: '<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.6 12 7l2.5-2.4M9.5 19.4 12 17l2.5 2.4"/>',
   minte: '<path d="M9 18.5h6M10 21h4M12 3.2a6.2 6.2 0 0 0-3.7 11.2c.5.4.8.9.8 1.5h5.8c0-.6.3-1.1.8-1.5A6.2 6.2 0 0 0 12 3.2z"/>',
+  carte: '<path d="M12 6.6C10.2 5.2 7.6 4.8 4 5v13.2c3.6-.2 6.2.2 8 1.6 1.8-1.4 4.4-1.8 8-1.6V5c-3.6-.2-6.2.2-8 1.6zM12 6.6v13.2"/>',
+  info: '<circle cx="12" cy="12" r="8.6"/><path d="M12 11.2v5M12 7.9v.1"/>', cauta: '<circle cx="10.8" cy="10.8" r="6"/><path d="m15.4 15.4 4.4 4.4"/>',
+  v_b: '<path d="m7 12.3 3.4 3.5 6.6-7.2"/>', v_m: '<path d="M7 12h10"/>', v_n: '<path d="m8 8 8 8M16 8l-8 8"/>',
   plus: '<path d="M12 5.5v13M5.5 12h13"/>', bif: '<path d="m6.8 12.4 3.5 3.6 7-7.4"/>',
 };
 const svg = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${semn[n]}</svg>`;
@@ -95,7 +98,7 @@ function puneG(c, v) {
 }
 const CANT = /^([\d½¼¾.,]+(?: (?:g|kg|ml|l|lingur[ăi]|lingurițe?|linguriță|căni|cană|legătur[ăi]))?) (?:de )?(.+)$/;
 const mare = x => x[0].toUpperCase() + x.slice(1);
-const randuri = (l, fel = []) => `<ul class="ing">${l.map((x, i) => { const m = x.match(CANT); return `<li${fel[i] === undefined ? '' : ` class="f${fel[i]}"`}><span>${e(mare(m ? m[2] : x))}</span>${m ? `<em>${e(m[1])}</em>` : ''}</li>` }).join('')}</ul>`;
+const randuri = (l, fel = []) => `<ul class="ing">${l.map((x, i) => { const m = x.match(CANT); return `<li${fel[i] === undefined ? '' : ` class="f${fel[i]}"`}><span>${cuInfo(mare(m ? m[2] : x))}</span>${m ? `<em>${e(m[1])}</em>` : ''}</li>` }).join('')}</ul>`;
 const facute = (k, p) => p.bife.reduce((n, _, i) => n + (dep.ia(eu, `b|${k}|${i}`) ? 1 : 0), 0);
 function saptamana(d, p) { // banda cu zile: două săptămâni înapoi, două înainte
   const a = azi0(), l0 = luni(a);
@@ -122,7 +125,7 @@ function azi() {
     <h2>${zi > 0 ? 'De făcut' : 'De bifat'}${zi > 0 ? '' : `<small>${nr} din ${on.length}</small>`}</h2>
     <div class="card lista">${p.bife.map((t, i) => { const x = t === '{miscare}' ? `<b>Mișcarea zilei:</b> ${e(miscarea(eu, d))}${eForta(d) ? `, ziua ${ziuaAB(d)}` : ''}` : e(t); return zi > 0 ? `<p class="linie">${x}</p>` : bifa(`b|${k}|${i}`, on[i], x) }).join('')}</div>
     ${maine.carne.length ? `<h2>Pentru ${zi ? 'ziua următoare' : 'mâine'}</h2><div class="card sfat"><i class="ico rece">${svg('frig')}</i><div><h3>${tarziu ? 'Mută acum' : e(plan.frig || 'Diseară, mută')} în frigider</h3>${randuri(maine.carne)}</div></div>` : ''}
-    <h2>De ținut minte</h2><div class="card lista">${p.note.map(x => `<p class="linie">${e(x)}</p>`).join('')}</div>
+    <h2>De ținut minte</h2><div class="card lista">${p.note.map(x => `<p class="linie">${cuLegaturi(x)}</p>`).join('')}</div>
   </main>`;
 }
 
@@ -146,9 +149,74 @@ function listaCump() {
   const cate = tot.length + ad.length;
   $('#zilele').textContent = `${scurt(l)} – ${scurt(plus(l, 6))}`; $('#numar').textContent = `${luate} din ${cate} luate`; $('#bar').style.width = `${100 * luate / cate}%`;
   $('#lista').innerHTML = (ad.length ? `<h2>Adăugate de voi</h2><div class="card lista">${ad.map(([id, x]) => `<div class="cusr">${bifa(id, x.v.ok, e(x.v.n), '', 'cump')}<button class="sterg" data-scoate="${e(id)}" aria-label="Scoate ${e(x.v.n)}">Scoate</button></div>`).join('')}</div>` : '')
-    + c.map((s, i) => `<h2>${e(s.titlu)}</h2>${s.cand ? `<p class="slab">${e(mare(s.cand))}</p>` : ''}${s.grupe.map(g => (g.titlu ? `<h3 class="gr">${e(g.titlu)}</h3>` : '') + `<div class="card lista">${g.lucruri.map(([n, q]) => bifa(`c|${k}|${i}|${n}`, dep.ia('comun', `c|${k}|${i}|${n}`), e(n), q, 'cump')).join('')}</div>`).join('')}`).join('')
-    + `<h2>În cămară</h2><p class="slab">Se cumpără o singură dată</p><div class="card lista">${plan.camara.map(n => bifa(`p|${n}`, dep.ia('comun', `p|${n}`), e(n), '', 'cump')).join('')}</div>
+    + c.map((s, i) => `<h2>${e(s.titlu)}</h2>${s.cand ? `<p class="slab">${e(mare(s.cand))}</p>` : ''}${s.grupe.map(g => (g.titlu ? `<h3 class="gr">${e(g.titlu)}</h3>` : '') + `<div class="card lista">${g.lucruri.map(([n, q]) => cuButonInfo(n, bifa(`c|${k}|${i}|${n}`, dep.ia('comun', `c|${k}|${i}|${n}`), e(n), q, 'cump'))).join('')}</div>`).join('')}`).join('')
+    + `<h2>În cămară</h2><p class="slab">Se cumpără o singură dată</p><div class="card lista">${plan.camara.map(n => cuButonInfo(n, bifa(`p|${n}`, dep.ia('comun', `p|${n}`), e(n), '', 'cump'))).join('')}</div>
     <details class="card cum sch" data-d="schimb"><summary>Ce puneți dacă lipsește ceva</summary><dl>${plan.schimburi.map(([a, b]) => `<dt>${e(a)}</dt><dd>${e(b)}</dd>`).join('')}</dl></details>`;
+}
+
+// --- ghidul: ce este fiecare lucru, pentru cine e bun, de ce și de unde știm
+const norm = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+let cuv = null; // [cuvânt, lucru], cele lungi întâi
+function cuvinte() { return cuv ||= (ghid?.lucruri || []).flatMap(x => x.a.map(a => [a, x])).sort((a, b) => b[0].length - a[0].length).map(([a, x]) => [new RegExp(`(?<!\\p{L})${a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\p{L})`, 'iu'), x]) }
+const gaseste = (t, doar) => cuvinte().find(([r, x]) => (!doar || x.i) && r.test(t))?.[1];
+const cuInfo = n => { const x = gaseste(n); return x ? `<button class="cuv" data-f="${x.id}">${e(n)}${x.i ? svg('info') : ''}</button>` : e(n) };
+const cuButonInfo = (n, rand) => { const x = gaseste(n, true); return x ? `<div class="cusr">${rand}<button class="inf" data-f="${x.id}" aria-label="Ce este: ${e(n)}">${svg('info')}</button></div>` : rand };
+function cuLegaturi(t) { // primul cuvânt explicat din text devine buton
+  for (const [r, x] of cuvinte()) { if (!x.i) continue; const m = t.match(r); if (m) return `${e(t.slice(0, m.index))}<button class="cuv in" data-f="${x.id}">${e(m[0])}</button>${e(t.slice(m.index + m[0].length))}` } return e(t);
+}
+const CINE = [['el', 'El'], ['ea', 'Ea'], ['om', 'Om sănătos']], VERD = { b: 'Bun', m: 'Cu măsură', n: 'Nu' };
+const semnV = v => `<i class="vd ${v}">${svg('v_' + v)}</i>`, siguranta = n => `<span class="sig" role="img" aria-label="${['', 'dovezi puține', 'ajută probabil', 'dovedit'][n]}">${[1, 2, 3].map(i => `<i class="${i <= n ? 'a' : ''}"></i>`).join('')}</span>`;
+let gP = null, gM = 'bun', gV = 'b', gQ = '';
+function ecranGhid() {
+  gP ||= eu;
+  return cap('Ghid', '<p>Ce este, pentru cine e bun și de ce</p>') + `<main class="lat">
+  <label class="card adaug cauta">${svg('cauta')}<input id="cauta" type="search" value="${e(gQ)}" placeholder="Caută: psyllium, oțet, magneziu" aria-label="Caută în ghid" autocomplete="off" enterkeyhint="search"></label>
+  ${segment('Pentru cine', CINE.map(([k, n]) => [`data-gp="${k}"`, n, gP === k]))}
+  ${segment('Ce vrei să vezi', [['bun', 'Bun sau nu'], ['sfat', 'Sfaturi'], ['carti', 'Cărți'], ['cuv', 'Cuvinte']].map(([k, n]) => [`data-gm="${k}"`, n, gM === k])).replace('class="seg"', 'class="seg al2"')}
+  <div id="rez"></div></main>`;
+}
+const randL = x => { const v = x[gP]; return `<button class="rl" data-f="${x.id}">${v ? semnV(v.v) : `<i class="vd c">${svg('info')}</i>`}<span><b>${e(x.n)}</b><small>${e(v ? v.t : x.ce)}</small></span></button>` };
+const randS = ([a, b, d, s]) => `<div class="linie sft"><b>${e(a)}</b>${b ? `<p>${e(mare(b))}</p>` : ''}<small>${siguranta(d)}${e(s)}</small></div>`;
+const randC = c => `<button class="rl" data-carte="${ghid.carti.indexOf(c)}"><i class="nt ${c.nota[gP] === null ? '' : c.nota[gP] >= 7 ? 'b' : c.nota[gP] >= 4 ? 'm' : 'n'}">${c.nota[gP] ?? '–'}</i><span><b>${e(c.n)}</b><small>${e(mare(c.a))}</small></span></button>`;
+const LEGENDA = `<p class="slab legd">${siguranta(3)} dovedit ${siguranta(2)} ajută probabil ${siguranta(1)} dovezi puține</p>`;
+const pe = (l, f) => l.reduce((m, x) => m.set(f(x), [...(m.get(f(x)) || []), x]), new Map());
+const lista = l => `<div class="card lista">${l.join('')}</div>`;
+function rez() {
+  const R = $('#rez'); if (!ghid) { R.innerHTML = '<div class="card gol0"><h3>Ghidul se aduce acum</h3><p>Ai nevoie de internet prima dată.</p></div>'; return }
+  const q = norm(gQ.trim());
+  if (q.length > 1) {
+    const rang = x => { const n = [x.n, ...x.a].map(norm); return n.some(y => y.startsWith(q)) ? 0 : n.some(y => y.includes(q)) ? 1 : norm(x.ce).includes(q) ? 2 : 9 };
+    const L = ghid.lucruri.map(x => [rang(x), x]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    const S = ghid.sfaturi[gP].l.flatMap(x => x.r).filter(r => norm(r.join(' ')).includes(q)), C = ghid.carti.filter(c => norm([c.n, c.a, c.bun[gP], c.nu[gP]].join(' ')).includes(q));
+    R.innerHTML = (L.length ? `<h2>Explicații</h2>${lista(L.map(randL))}` : '') + (S.length ? `<h2>Sfaturi</h2>${lista(S.map(randS))}` : '') + (C.length ? `<h2>Cărți</h2>${lista(C.map(randC))}` : '')
+      || '<div class="card gol0"><h3>Nu e încă în ghid</h3><p>Notați cuvântul și îl adăugăm.</p></div>'; return;
+  }
+  if (gM === 'bun') {
+    const l = ghid.lucruri.filter(x => x[gP]), n = v => l.filter(x => x[gP].v === v).length;
+    R.innerHTML = `<div class="dale" role="group" aria-label="Arată">${['b', 'm', 'n'].map(v => `<button class="${v}" data-gv="${v}" aria-pressed="${gV === v}"><b>${n(v)}</b>${VERD[v]}</button>`).join('')}</div>`
+      + [...pe(l.filter(x => x[gP].v === gV), x => x.c)].map(([c, x]) => `<h3 class="gr">${e(c)}</h3>${lista(x.map(randL))}`).join('');
+  } else if (gM === 'sfat') {
+    const s = ghid.sfaturi[gP];
+    R.innerHTML = (s.grija ? `<p class="card atentie">${e(s.grija)}</p>` : '') + LEGENDA + s.l.map(x => `<h2>${e(x.t)}</h2>${lista(x.r.map(randS))}`).join('');
+  } else if (gM === 'carti') {
+    R.innerHTML = `<p class="slab legd">Nota de la 0 la 10 arată cât vă folosește. Atinge o carte și vezi ce e bun și ce nu.</p>` + [...pe(ghid.carti, c => c.g)].map(([g, c]) => `<h2>${e(g)}</h2>${lista([...c].sort((a, b) => (b.nota[gP] ?? -1) - (a.nota[gP] ?? -1)).map(randC))}`).join('');
+  } else R.innerHTML = `<p class="slab legd">Cuvinte din cărți, din analize și de pe etichete.</p>` + lista([...ghid.lucruri].filter(x => !CINE.some(([k]) => x[k]) || x.i).sort((a, b) => a.n.localeCompare(b.n, 'ro')).map(randL));
+}
+const ordC = () => { const p = gP || eu; return [...CINE].sort((a, b) => (b[0] === p) - (a[0] === p)) }; // întâi cel ales
+function deschideFisa(h) {
+  let d = $('#fisa'); if (!d) { d = document.createElement('dialog'); d.id = 'fisa'; document.body.append(d); d.addEventListener('click', ev => { if (ev.target === d || ev.target.closest('.gata')) d.close() }) }
+  d.innerHTML = `<div class="fs">${h}</div>`; d.showModal(); d.scrollTop = 0;
+}
+function fisa(id) {
+  const x = ghid?.lucruri.find(x => x.id === id); if (!x) return; if (pagina !== 'ghid') gP = eu;
+  deschideFisa(`<div class="fsc"><div><small>${e(x.c)}</small><h2>${e(x.n)}</h2></div><button class="gata">Gata</button></div>${x.ce.split('\n').map(p => `<p class="ce">${e(p.trim())}</p>`).join('')}
+    ${CINE.some(([k]) => x[k]) ? `<div class="card lista">${ordC().filter(([k]) => x[k]).map(([k, n]) => `<div class="rl">${semnV(x[k].v)}<span><b>${n}: ${VERD[x[k].v].toLowerCase()}</b><small>${e(x[k].t)}</small></span></div>`).join('')}</div>` : ''}
+    <p class="slab su">${siguranta(x.d)}${['', 'Dovezi puține', 'Ajută probabil', 'Dovedit'][x.d]}. Sursa: ${e(x.s)}.${x.u ? ` <a href="${e(x.u)}" target="_blank" rel="noopener noreferrer">Vezi sursa</a>` : ''}</p>`);
+}
+function fisaCarte(i) {
+  const c = ghid.carti[i];
+  deschideFisa(`<div class="fsc"><div><small>${e(mare(c.a))}</small><h2>${e(c.n)}</h2></div><button class="gata">Gata</button></div>
+    ${ordC().filter(([k]) => c.bun[k] || c.nu[k]).map(([k, n]) => `<h3 class="gr">${n}${c.nota[k] === null ? '' : `, nota ${c.nota[k]}`}</h3><div class="card lista">${[['b', c.bun[k]], ['n', c.nu[k]]].filter(x => x[1]).map(([v, t]) => `<div class="rl">${semnV(v)}<span>${e(t)}</span></div>`).join('')}</div>`).join('')}`);
 }
 
 // --- ecranul Talia
@@ -191,16 +259,16 @@ function setari() {
 }
 
 // --- desenat
-const PAG = { azi, cumparaturi, talia, antrenament, setari };
+const PAG = { azi, cumparaturi, talia, antrenament, ghid: ecranGhid, setari };
 function deschise(f) { // păstrează ce era desfăcut
   const toate = [...document.querySelectorAll('details')], erau = new Set(toate.map(x => x.dataset.d)), d = new Set(toate.filter(x => x.open).map(x => x.dataset.d)); f();
   document.querySelectorAll('details').forEach(x => { if (d.has(x.dataset.d)) x.open = true; else if (erau.has(x.dataset.d)) x.open = false });
 }
-function parti() { if (pagina === 'cumparaturi') listaCump(); if (pagina === 'talia') cifre(); if (pagina === 'setari') $('#ultima').textContent = textUltima() }
+function parti() { if (pagina === 'cumparaturi') listaCump(); if (pagina === 'talia') cifre(); if (pagina === 'ghid') rez(); if (pagina === 'setari') $('#ultima').textContent = textUltima() }
 function deseneazaTot(sus) {
   ziuaVazuta = cheieZi(azi0());
   deschise(() => {
-    ecran.innerHTML = PAG[pagina]() + `<div class="stare" role="status"></div><nav class="jos" aria-label="Ecrane"><div>${[['azi', 'azi', 'Azi'], ['cumparaturi', 'cos', 'Cumpărături'], ['talia', 'talie', 'Talia'], ...(plan.antren ? [['antrenament', 'forta', 'Antrenament']] : [])].map(([p, s, t]) => `<button data-mergi="${p}" ${pagina === p ? 'aria-current="page"' : ''}>${svg(s)}${t}</button>`).join('')}</div></nav>`;
+    ecran.innerHTML = PAG[pagina]() + `<div class="stare" role="status"></div><nav class="jos" aria-label="Ecrane"><div>${[['azi', 'azi', 'Azi'], ['cumparaturi', 'cos', 'Cumpărături'], ['talia', 'talie', 'Talia'], ...(plan.antren ? [['antrenament', 'forta', 'Antrenament']] : []), ['ghid', 'carte', 'Ghid']].map(([p, s, t]) => `<button data-mergi="${p}" ${pagina === p ? 'aria-current="page"' : ''}>${svg(s)}${t}</button>`).join('')}</div></nav>`;
     parti();
   });
   const b = $('.sapt'); if (b) b.scrollLeft = $('.sapt [aria-current]')?.closest('.pag').offsetLeft - b.offsetLeft;
@@ -226,6 +294,7 @@ async function sinc() {
     do {
       iar = false; let nou = await dep.aduPlan();
       if (nou) plan = dep.plan();
+      if (Date.now() - ghidCand > 6e5) { if (await dep.aduGhid()) { ghid = dep.ghid(); cuv = null; nou = true } ghidCand = Date.now() }
       for (const n of [eu, 'comun', altul()]) if (n !== altul() || dep.doc(n).murdar) nou = await dep.sincDoc(n) || nou;
       if (nou) improspateaza();
     } while (iar);
@@ -266,7 +335,11 @@ ecran.addEventListener('click', ev => {
   } else if (d.kg) {
     const c = b.closest('.kg').dataset, are = dep.ia(eu, c.k)?.kg, kg = Math.max(0, Math.round((are ? are + d.kg * c.p : Number(c.de)) * 10) / 10);
     puneG(c.k, { kg }); improspateaza(); document.querySelector(`.kg[data-k="${CSS.escape(c.k)}"] [data-kg="${d.kg}"]`)?.focus({ preventScroll: true });
-  } else if (d.z) { pune(eu, `z|${cheieZi(azi0())}`, d.z); deseneazaTot(true) }
+  } else if (d.f) fisa(d.f);
+  else if (d.carte) fisaCarte(d.carte);
+  else if (d.gp || d.gm) { gP = d.gp || gP; gM = d.gm || gM; if (d.gm) gQ = ''; deseneazaTot() }
+  else if (d.gv) { gV = d.gv; parti() }
+  else if (d.z) { pune(eu, `z|${cheieZi(azi0())}`, d.z); deseneazaTot(true) }
   else if (d.unde) { mem.setItem('acasa:unde', d.unde); improspateaza() }
   else if (d.starta) { pune('comun', 'starta', cheieZi(plus(startA(), Number(d.starta)))); deseneazaTot() }
   else if (d.mergi) { pagina = d.mergi; aratQr = false; deseneazaTot(true) }
@@ -277,8 +350,9 @@ ecran.addEventListener('click', ev => {
   else if (d.eu) { eu = d.eu; mem.setItem('acasa:eu', eu); deseneazaTot(); sinc() }
   else if (d.start) { pune('comun', 'start', cheieZi(plus(start(), Number(d.start)))); deseneazaTot() }
   else if (d.qr) { aratQr = d.qr === '1'; deseneazaTot(); if (aratQr) $('.qr').scrollIntoView({ block: 'center' }) }
-  else if (d.iesi) { if (b.dataset.sigur) { for (const k of ['cheie', 'eu', 'plan', 'ultima', 'doc:el', 'doc:ea', 'doc:comun']) mem.removeItem('acasa:' + k); location.replace(location.pathname) } else { b.dataset.sigur = 1; b.textContent = dep.deTrimis() ? 'Ai bife netrimise, se pierd. Atinge iar ca să o scoți' : 'Sigur? Atinge încă o dată' } }
+  else if (d.iesi) { if (b.dataset.sigur) { for (const k of ['cheie', 'eu', 'plan', 'ghid', 'unde', 'ultima', 'doc:el', 'doc:ea', 'doc:comun']) mem.removeItem('acasa:' + k); location.replace(location.pathname) } else { b.dataset.sigur = 1; b.textContent = dep.deTrimis() ? 'Ai bife netrimise, se pierd. Atinge iar ca să o scoți' : 'Sigur? Atinge încă o dată' } }
 });
+ecran.addEventListener('input', ev => { if (ev.target.id === 'cauta') { gQ = ev.target.value; rez() } });
 ecran.addEventListener('change', ev => {
   if (!ev.target.matches('.kg input')) return;
   const v = Math.round(parseFloat(ev.target.value.replace(',', '.')) * 10) / 10; ev.target.blur();
@@ -322,7 +396,7 @@ async function incearca(text) {
 function alege() {
   ecran.innerHTML = `<div class="intra"><div class="lat"><h1>Al cui e telefonul?</h1><p>Poți schimba oricând din setări.</p>${['el', 'ea'].map(p => `<button class="plin" data-eu="${p}">${e(plan.persoane[p].nume)}</button>`).join('')}</div></div>`;
 }
-function porneste(d) { dep = d; plan = d.plan(); if (!plan) return intrare(); if (!eu) return alege(); deseneazaTot(true); sinc() }
+function porneste(d) { dep = d; plan = d.plan(); ghid = d.ghid(); if (!plan) return intrare(); if (!eu) return alege(); deseneazaTot(true); sinc() }
 
 {
   const h = location.hash.match(/^#k=([A-Za-z0-9_]+)$/), k = mem.getItem('acasa:cheie');

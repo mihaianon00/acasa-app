@@ -136,11 +136,34 @@ dl{padding:0 16px 8px 0}dt{font-weight:600;padding-top:9px;border-top:.5px solid
 .sch{margin:26px 0 0;border:0;padding-left:16px}
 .qr{background:#fff;padding:14px;max-width:340px;margin:0 auto}.qr svg{display:block;width:100%;stroke:none}
 
+/* ghidul */
+.cauta{margin:0 0 12px}.cauta svg{width:24px;height:24px;color:var(--slab);stroke-width:2}.cauta input{padding-right:12px;-webkit-appearance:none;appearance:none}
+.seg+.seg.al2{margin-top:9px}.al2 button{font-size:14px;letter-spacing:-.02em}
+.dale{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
+.dale button{padding:12px 6px 11px;border-radius:18px;background:var(--card);font-size:14px;font-weight:500;color:var(--slab)}.dale b{display:block;font:700 28px/1.1 var(--rot);color:var(--q)}
+.dale .b{--q:var(--bun)}.dale .m{--q:var(--foct)}.dale .n{--q:var(--rau)}.dale [aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--q);color:var(--ink)}
+.rl{display:flex;align-items:flex-start;gap:13px;width:100%;text-align:left;padding:12px 16px 12px 14px;min-height:56px}button.rl:active{background:var(--apas)}
+.rl span{flex:1}.rl b{display:block;font-weight:600;line-height:1.28}.rl small{display:block;font-size:15px;line-height:1.35;color:var(--slab);margin-top:2px}
+.lista>.rl+.rl::before{left:54px}
+.vd{flex:none;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;color:#fff}.vd svg{width:21px;height:21px;stroke-width:2.7}
+.vd.b{background:light-dark(#248a3d,#2ea44f)}.vd.m{background:light-dark(#c46a00,#c97a10)}.vd.n{background:light-dark(#d1202f,#d9404a)}.vd.c{color:var(--tint);background:var(--umplut)}
+.nt{flex:none;width:34px;height:34px;margin:1px -3px 0 -2px;border-radius:11px;display:grid;place-items:center;font:700 18px/1 var(--rot);background:var(--umplut);color:var(--slab)}.nt.b{color:var(--bun)}.nt.m{color:var(--foct)}.nt.n{color:var(--rau)}
+.sft b{font-weight:600}.sft p{color:var(--slab);margin-top:2px}.sft small{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--slab);margin-top:6px}
+.sig{display:inline-flex;gap:3px;margin-right:6px;vertical-align:1px}.sig i{width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.4px var(--bun)}.sig i.a{background:var(--bun)}.sft .sig{margin:0}
+.legd{font-size:14px;margin:14px 4px 0}.legd .sig{margin:0 3px 0 8px}.legd .sig:first-child{margin-left:0}.legd+.lista{margin-top:12px}
+.atentie{padding:13px 16px;margin-top:14px;font-size:15px;background:light-dark(#fff1e0,#33240f)}
+.cuv{display:inline-flex;align-items:center;gap:6px;text-align:left}.cuv svg{flex:none;width:19px;height:19px;color:var(--tint)}.cuv.in{display:inline;color:var(--tint);font-weight:500}
+.inf{flex:none;width:50px;min-height:50px;display:grid;place-items:center;color:var(--tint);margin-left:-8px}.inf svg{width:23px;height:23px}.cusr .bif:has(+.inf){padding-right:8px}
+#fisa{width:100%;max-width:640px;max-height:88dvh;margin:auto auto 0;padding:0;border:0;border-radius:28px 28px 0 0;background:var(--bg);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+#fisa::backdrop{background:#00000066}.fs{padding:20px 16px calc(env(safe-area-inset-bottom) + 26px)}
+.fsc{display:flex;align-items:flex-start;gap:14px;margin:0 4px 10px}.fsc>div{flex:1}.fsc small{font-size:14px;color:var(--slab)}.fsc h2{display:block;margin:1px 0 0;font-size:24px}.gata{flex:none;min-height:40px;padding:0 17px;border-radius:20px;background:var(--umplut);color:var(--tint);font-weight:600}
+.ce{margin:0 4px 9px}.ce+.card{margin-top:16px}.su{font-size:14.5px;margin:14px 4px 0}.su a{color:var(--tint)}.rl span:only-of-type{align-self:center}
+
 /* bara de jos, din sticlă */
-.jos{position:fixed;inset:auto 0 0;z-index:3;display:flex;justify-content:center;padding:0 16px max(calc(env(safe-area-inset-bottom) - 6px),14px);pointer-events:none}
+.jos{position:fixed;inset:auto 0 0;z-index:3;display:flex;justify-content:center;padding:0 clamp(6px,3vw,16px) max(calc(env(safe-area-inset-bottom) - 6px),14px);pointer-events:none}
 .jos::before{content:"";position:absolute;inset:-26px 0 0;background:linear-gradient(transparent,var(--bg) 78%);z-index:-1}
-.jos div{pointer-events:auto;display:flex;width:100%;max-width:440px;padding:4px;border-radius:33px;background:light-dark(#ffffffc7,#2c2c2ec7);-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);box-shadow:0 8px 30px #00000024,inset 0 0 0 .5px light-dark(#ffffff,#ffffff26)}
-.jos button{flex:1;min-height:56px;border-radius:29px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:clamp(10px,2.9vw,11.5px);font-weight:600}
+.jos div{pointer-events:auto;display:flex;width:100%;max-width:480px;padding:4px;border-radius:33px;background:light-dark(#ffffffc7,#2c2c2ec7);-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);box-shadow:0 8px 30px #00000024,inset 0 0 0 .5px light-dark(#ffffff,#ffffff26)}
+.jos button{flex:1;min-height:56px;border-radius:29px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:clamp(9.5px,2.75vw,11.5px);letter-spacing:-.02em;font-weight:600}
 .jos svg{width:27px;height:27px}
 .jos button[aria-current=page]{color:var(--tint);background:var(--umplut)}.jos button[aria-current=page] svg{stroke-width:2.2}
 .stare{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 88px);width:max-content;max-width:90vw;text-align:center;font-size:14px;font-weight:500;padding:9px 17px;border-radius:19px;z-index:5;color:#fff;background:#2c2c2eeb;box-shadow:0 6px 24px #0000003d}
@@ -156,6 +179,7 @@ dl{padding:0 16px 8px 0}dt{font-weight:600;padding-top:9px;border-top:.5px solid
 
 @media(prefers-reduced-motion:no-preference){
 .vine{animation:vine .32s cubic-bezier(.2,.8,.2,1)}@keyframes vine{from{opacity:.3;transform:translateY(12px)}}
+#fisa[open]{animation:urca .3s cubic-bezier(.2,.8,.2,1)}@keyframes urca{from{transform:translateY(60%)}}#fisa[open]::backdrop{animation:apare .25s}@keyframes apare{from{opacity:0}}
 .pop i{animation:pop .34s cubic-bezier(.3,1.6,.5,1)}@keyframes pop{0%{transform:scale(.7)}}
 details::details-content{height:0;overflow:clip;transition:height .26s cubic-bezier(.2,.8,.2,1),content-visibility .26s allow-discrete}details[open]::details-content{height:auto}
 }
