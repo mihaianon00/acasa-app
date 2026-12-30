@@ -1,17 +1,17 @@
 {
-  "name": "Acasă",
-  "short_name": "Acasă",
+  "name": "NutriPulse",
+  "short_name": "NutriPulse",
   "lang": "ro",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0f4a5a",
-  "theme_color": "#0f4a5a",
+  "background_color": "#c41c4a",
+  "theme_color": "#c41c4a",
   "icons": [
-    { "src": "icoane/192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icoane/512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icoane/512m.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icoane/np-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icoane/np-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icoane/np-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

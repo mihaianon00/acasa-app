@@ -3,7 +3,7 @@ import { qrSvg } from './qr.js';
 import { ziCurenta, masaUrmatoare, litera } from './zile.js';
 import { DESENE } from './desene.js';
 
-const VERSIUNE = 8;
+const VERSIUNE = 9;
 
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const PROPRIETAR = local ? 'proba' : location.hostname.split('.')[0];
@@ -251,11 +251,12 @@ const legatura = () => `${local ? location.origin + '/' : location.origin + loca
 function setari() {
   const s = start();
   return cap('Setări', '', '<button class="glas azi" data-mergi="azi">Gata</button>') + `<main class="lat">
+  <div class="marca"><img src="icoane/np-192.png" alt="" width="62" height="62"><div><b>NutriPulse</b><small>Versiunea ${VERSIUNE}</small></div></div>
   <h2>Al cui e telefonul</h2>${segment('Al cui e telefonul', ['el', 'ea'].map(p => [`data-eu="${p}"`, e(plan.persoane[p].nume), eu === p]))}
   <h2>Prima săptămână de meniu</h2><div class="card lista"><p class="linie">Începe luni, ${scurt(s)} ${s.getFullYear()}</p><button class="linie leg" data-start="7">Mută cu o săptămână mai târziu</button><button class="linie leg" data-start="-7">Mută cu o săptămână mai devreme</button></div><p class="slab sub">Se schimbă pe ambele telefoane.</p>
   ${plan.antren ? `<h2>Prima săptămână de sală</h2><div class="card lista"><p class="linie">Începe luni, ${scurt(startA())} ${startA().getFullYear()}</p><button class="linie leg" data-starta="7">Mută cu o săptămână mai târziu</button><button class="linie leg" data-starta="-7">Mută cu o săptămână mai devreme</button></div>` : ''}
   <h2>Pe alt telefon</h2><div class="card lista">${aratQr ? `<div class="qr">${qrSvg(legatura())}</div><button class="linie leg" data-qr="0">Ascunde codul</button>` : '<button class="linie leg" data-qr="1">Arată codul</button>'}</div><p class="slab sub">Îndreaptă camera celuilalt telefon spre cod. Codul conține cheia, deci nu îl arăta altcuiva și nu îi face poză.</p>
-  <h2>Telefonul acesta</h2><div class="card lista"><p class="linie" id="ultima"></p><p class="linie ist"><span>Versiunea</span><em>${VERSIUNE}</em></p><button class="linie leg rosu" data-iesi="1">Scoate cheia din telefonul acesta</button></div></main>`;
+  <h2>Telefonul acesta</h2><div class="card lista"><p class="linie" id="ultima"></p><button class="linie leg rosu" data-iesi="1">Scoate cheia din telefonul acesta</button></div></main>`;
 }
 
 // --- desenat
@@ -372,13 +373,13 @@ ecran.addEventListener('submit', ev => {
 
 // --- intrarea
 function intrare(mesaj = '') {
-  ecran.innerHTML = `<div class="intra"><div class="lat"><img src="icoane/192.png" alt="" width="84" height="84"><h1>Acasă</h1><p>Pagina e goală până pui cheia. Cheia rămâne doar în telefonul acesta.</p>
+  ecran.innerHTML = `<div class="intra"><div class="lat"><img src="icoane/np-192.png" alt="" width="84" height="84"><h1>NutriPulse</h1><p>Pagina e goală până pui cheia. Cheia rămâne doar în telefonul acesta.</p>
   <form id="cheia"><input class="camp" id="k" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cheia" aria-label="Cheia"><button class="plin">Deschide</button></form>
   <button class="gol" id="lipeste">Lipește cheia</button><p class="gres" role="alert">${e(mesaj)}</p></div></div>`;
   $('#lipeste').onclick = async () => { try { incearca(await navigator.clipboard.readText()) } catch { $('.gres').textContent = 'Ține apăsat în căsuță și alege Lipește.' } };
 }
 function peIphone(k) { // aplicația de pe ecranul iPhone-ului nu vede ce s-a salvat în Safari
-  ecran.innerHTML = `<div class="intra"><div class="lat"><h1>Trei pași pe iPhone</h1><ol><li><b>Copiază cheia</b> cu butonul de jos.</li><li>Atinge butonul de distribuire din Safari, pătratul cu săgeată în sus. Dacă nu îl vezi, e în meniul cu trei puncte. Alege <b>Adaugă pe ecranul principal</b>.</li><li>Deschide <b>Acasă</b> de pe ecranul iPhone-ului și atinge <b>Lipește cheia</b>.</li></ol>
+  ecran.innerHTML = `<div class="intra"><div class="lat"><h1>Trei pași pe iPhone</h1><ol><li><b>Copiază cheia</b> cu butonul de jos.</li><li>Atinge butonul de distribuire din Safari, pătratul cu săgeată în sus. Dacă nu îl vezi, e în meniul cu trei puncte. Alege <b>Adaugă pe ecranul principal</b>.</li><li>Deschide <b>NutriPulse</b> de pe ecranul iPhone-ului și atinge <b>Lipește cheia</b>.</li></ol>
   <button class="plin" id="copie">Copiază cheia</button><button class="gol" id="aici">Folosește doar în Safari</button><p class="gres" role="status"></p></div></div>`;
   $('#copie').onclick = async () => { try { await navigator.clipboard.writeText(k); $('#copie').textContent = 'Copiată. Treci la pasul 2' } catch { $('.gres').textContent = 'Nu am putut copia. Atinge încă o dată.' } };
   $('#aici').onclick = () => incearca(k);
