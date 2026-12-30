@@ -3,7 +3,7 @@ import { qrSvg } from './qr.js';
 import { ziCurenta, masaUrmatoare, litera } from './zile.js';
 import { DESENE } from './desene.js';
 
-const VERSIUNE = 5;
+const VERSIUNE = 6;
 
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const PROPRIETAR = local ? 'proba' : location.hostname.split('.')[0];
@@ -66,6 +66,9 @@ function ultimaKg(k, id) { // ultima greutate notată înainte de ziua k
 }
 const locul = () => plan.antren.loc.find(l => l.id === mem.getItem('acasa:unde')) || plan.antren.loc[0];
 const listaEx = d => locul().zile[ziuaAB(d)];
+function urmatorul(d) {
+  for (let i = 1; i < 7; i++) { const x = plus(d, i); if (eForta(x)) return `<button class="linie leg" data-zi="${zi + i}">Următorul: ${ZILE[nrZi(x)].toLowerCase()}, ziua ${ziuaAB(x)}</button>` } return '';
+}
 function antrenament(d, k) {
   if (!plan.antren) return '';
   const L = locul(), n = Math.max(1, saptA(d)), l = listaEx(d), facut = l.filter(x => dep.ia(eu, cheieG(k, x.id))?.ok).length, scurt3 = L.id === 'scurt';
@@ -76,7 +79,7 @@ function antrenament(d, k) {
       return `<div class="exr">${zi > 0 ? '' : `<button class="cerc" data-g="${c}" aria-pressed="${!!v.ok}" aria-label="${e(q.n)}, făcut"><i>${svg('bif')}</i></button>`}<details class="${zi > 0 ? 'fara' : ''}" data-d="${k}-g-${x.id}"><summary><span>${e(q.n)}${sub ? `<small>${e(sub)}</small>` : ''}</span></summary>
         <div class="des">${DESENE[x.id] || ''}</div><p>${e(q.cum)}</p><p class="at">${e(q.at)}</p><p class="slab">Lucrează: ${e(q.m)}. În engleză: <span lang="en">${e(q.en)}</span>.</p><p class="slab">Prima dată: ${e(x[eu])}.</p>
         ${q.pas && zi <= 0 ? `<div class="kg" data-k="${c}" data-p="${q.pas}" data-de="${u ? u[1] : x['k' + eu]}"><button data-kg="-1" aria-label="Mai puțin">−</button><label><input inputmode="decimal" maxlength="5" value="${v.kg ? cifra(v.kg) : ''}" placeholder="${cifra(u ? u[1] : x['k' + eu])}" aria-label="Greutatea, în kilograme">kg</label><button data-kg="1" aria-label="Mai mult">+</button></div>` : ''}</details></div>` }).join('')}</div>`;
-  return eForta(d) ? `<h2>Antrenament, ziua ${ziuaAB(d)}${zi > 0 ? '' : `<small>${facut} din ${l.length}</small>`}</h2>${corp}` : `<details class="alt" data-d="${k}-alt"><summary>Antrenament, dacă l-ați mutat ${zi ? 'în ziua asta' : 'pe azi'}</summary>${corp}</details>`;
+  return eForta(d) ? `<h2>Antrenament, ziua ${ziuaAB(d)}${zi > 0 ? '' : `<small>${facut} din ${l.length}</small>`}</h2>${corp}` : `<h2>Antrenament</h2><div class="card lista">${urmatorul(d)}</div><details class="alt" data-d="${k}-alt"><summary>Fă-l ${zi ? 'în ziua asta' : 'azi'}, dacă l-ai mutat</summary>${corp}</details>`;
 }
 function puneG(c, v) {
   pune(eu, c, { ...dep.ia(eu, c), ...v }); const k = c.split('|')[1], d = dinCheie(k);
@@ -319,5 +322,14 @@ function porneste(d) { dep = d; plan = d.plan(); if (!plan) return intrare(); if
   else if (h) incearca(h[1]);
   else if (k) porneste(new Depozit({ api: API, owner: PROPRIETAR, repo: LOC, cheie: k, mem }));
   else intrare();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) { // versiune nouă: o căutăm la fiecare deschidere și o pornim singuri
+    const sw = navigator.serviceWorker; let avea = !!sw.controller, asteapta = false, cand = Date.now();
+    const scrie = () => document.activeElement?.matches('input') || !$('.jos'); // nu întrerupem scrisul sau punerea cheii
+    const porni = () => { if (asteapta && !scrie()) { asteapta = false; location.reload() } };
+    sw.addEventListener('controllerchange', () => { if (avea) { asteapta = true; porni() } avea = true });
+    sw.register('sw.js', { updateViaCache: 'none' }).then(r => {
+      const cauta = () => { if (!document.hidden && Date.now() - cand > 5000) { cand = Date.now(); r.update().catch(() => {}) } porni() };
+      document.addEventListener('visibilitychange', cauta); addEventListener('pageshow', cauta); setInterval(() => { if (Date.now() - cand > 6e5) cauta(); else porni() }, 5000);
+    }).catch(() => {});
+  }
 }
