@@ -1,5 +1,8 @@
 import { Depozit, EroareCheie, EroareLoc } from './sync.js';
 import { qrSvg } from './qr.js';
+import { ziCurenta, masaUrmatoare } from './zile.js';
+
+const VERSIUNE = 2;
 
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const PROPRIETAR = local ? 'proba' : location.hostname.split('.')[0];
@@ -22,7 +25,8 @@ const scurt = d => `${d.getDate()} ${LUNI[d.getMonth()]}`;
 const cifra = n => String(n).replace('.', ',');
 
 // --- stare
-let dep = null, plan = null, eu = mem.getItem('acasa:eu'), pagina = 'azi', zi = 0, sapt = null, ziuaVazuta = cheieZi(new Date());
+let dep = null, plan = null, eu = mem.getItem('acasa:eu'), pagina = 'azi', zi = 0, sapt = null, ziuaVazuta = '';
+const azi0 = () => ziCurenta(new Date(), plan?.ziua);                 // „azi” al vostru, nu al calendarului
 const start = () => dinCheie(dep.ia('comun', 'start') || plan.start);
 const saptNr = d => Math.floor(intre(start(), d) / 7) + 1;           // 1 = prima săptămână
 const meniuNr = d => (((saptNr(d) - 1) % 2) + 2) % 2;                 // 0 sau 1
@@ -41,14 +45,14 @@ const bifa = (id, on, stanga, dreapta = '', cls = '') => `<button class="bif ${c
 // --- ecranul Azi
 function miscarea(p, d) { const m = plan.persoane[p].miscare[nrZi(d)]; return m.din && saptNr(d) < m.din ? m.pana : m.t }
 function azi() {
-  const acum = new Date(), d = plus(acum, zi), k = cheieZi(d), p = plan.persoane[eu], z = plan.meniu[meniuNr(d)][nrZi(d)], maine = plan.meniu[meniuNr(plus(d, 1))][nrZi(plus(d, 1))];
+  const acum = new Date(), d = plus(azi0(), zi), k = cheieZi(d), p = plan.persoane[eu], z = plan.meniu[meniuNr(d)][nrZi(d)], maine = plan.meniu[meniuNr(plus(d, 1))][nrZi(plus(d, 1))];
   const on = p.bife.map((_, i) => dep.ia(eu, `b|${k}|${i}`)), nr = on.filter(Boolean).length;
-  const min = acum.getHours() * 60 + acum.getMinutes(), ore = p.ore.map(o => { const [h, m] = o.split(':').map(Number); return h * 60 + m });
-  const urm = zi === 0 ? ore.findIndex(o => min < o + 60) : -1, n = saptNr(d);
+  const urm = zi === 0 ? masaUrmatoare(p.ore, acum, plan.ziua) : -1, n = saptNr(d);
+  const tarziu = zi === 0 && cheieZi(acum) !== k; // a trecut miezul nopții, dar ziua voastră nu s-a terminat
   const lista = l => `<ul>${l.map(x => `<li>${e(x)}</li>`).join('')}</ul>`;
   return `<header class="sus"><div class="lat">
     <div class="rand"><h1>${ZILE[nrZi(d)]}</h1><button class="rot" data-zi="-1" aria-label="Ziua dinainte">${svg('st')}</button><button class="rot" data-zi="1" aria-label="Ziua următoare">${svg('dr')}</button><button class="rot" data-mergi="setari" aria-label="Setări">${svg('roata')}</button></div>
-    <p>${scurt(d)}${n > 0 ? `, săptămâna ${n}` : ''}${z.forta ? ', zi de forță' : ''}${zi ? ` <button class="azi" data-zi="0">Înapoi la azi</button>` : ''}</p>
+    <p>${scurt(d)}${n > 0 ? `, săptămâna ${n}` : ''}${z.forta ? ', zi de forță' : ''}${tarziu ? `. Ziua ține până la ${plan.ziua}:00` : ''}${zi ? ` <button class="azi" data-zi="0">Înapoi la azi</button>` : ''}</p>
     ${zi <= 0 ? `<div class="pasi" role="img" aria-label="${nr} din ${on.length} bifate">${on.map((_, i) => `<i class="${i < nr ? 'a' : ''}"></i>`).join('')}</div>` : ''}
   </div></header>
   <div class="ordine"><div class="lat"><b>Întâi legumele</b>, apoi carnea, ouăle sau brânza, la urmă cartoful, orezul sau fructul.</div></div>
@@ -56,7 +60,7 @@ function azi() {
     ${z.mese.map((m, i) => `<section class="masa ${i === urm ? 'acum' : ''}"><div class="cap"><span class="ora">${p.ore[i]}</span><div><h3>${e(m[eu].nume)}</h3><span class="fel">${e(m.masa)}</span></div></div>
       <div class="por">${lista(m[eu].portie)}${m[eu].carb ? `<p class="carb">${m[eu].carb} g carbohidrați</p>` : ''}
       <details data-d="${k}-${i}"><summary>Cum se face și porția ${eu === 'el' ? 'ei' : 'lui'}</summary><p>${e(m.cum)}</p><p style="margin-top:8px"><b>${e(plan.persoane[altul()].nume)}${m.el.nume !== m.ea.nume ? `: ${e(m[altul()].nume.toLowerCase())}` : ''}</b></p>${lista(m[altul()].portie)}</details></div></section>`).join('')}
-    ${maine.carne.length ? `<h2>Diseară, mută în frigider pentru ${zi ? 'ziua următoare' : 'mâine'}</h2><p>${maine.carne.map(e).join(', ')}</p>` : ''}
+    ${maine.carne.length ? `<h2>${tarziu ? 'Mută acum' : 'Diseară, mută'} în frigider pentru ${zi ? 'ziua următoare' : 'mâine'}</h2><p>${maine.carne.map(e).join(', ')}</p>` : ''}
     <h2>${zi > 0 ? 'De făcut' : `Bifează ce ai făcut (${nr} din ${on.length})`}</h2>
     ${p.bife.map((t, i) => { const x = t === '{miscare}' ? `<b>Mișcarea zilei:</b> ${e(miscarea(eu, d))}` : e(t); return zi > 0 ? `<p style="padding:8px 0">${x}</p>` : bifa(`b|${k}|${i}`, on[i], x) }).join('')}
     <h2>De ținut minte</h2><ul class="note">${p.note.map(x => `<li>${e(x)}</li>`).join('')}</ul>
@@ -71,14 +75,14 @@ function lucruri(l) { // toate, cu cheia fiecăruia
 }
 const adaugate = () => Object.entries(dep.doc('comun').d).filter(([k, x]) => k.startsWith('x|') && x.v).sort((a, b) => a[0] < b[0] ? -1 : 1);
 function cumparaturi() {
-  const h = new Date(); if (sapt === null) sapt = nrZi(h) === 6 ? 1 : 0; // duminica se cumpără pentru săptămâna care vine
+  if (sapt === null) sapt = nrZi(azi0()) === 6 ? 1 : 0; // duminica se cumpără pentru săptămâna care vine
   return `<header class="sus"><div class="lat"><div class="rand"><h1>Cumpărături</h1></div><p id="numar"></p></div></header>
   <main class="lat"><div class="seg">${['Săptămâna asta', 'Săptămâna viitoare'].map((t, i) => `<button data-sapt="${i}" aria-pressed="${sapt === i}">${t}</button>`).join('')}</div>
   <form id="adauga"><input class="camp" id="nou" maxlength="80" placeholder="Adaugă ceva" aria-label="Adaugă ceva pe listă" autocomplete="off" enterkeyhint="done"><button class="plin">Adaugă</button></form>
   <div id="lista"></div></main>`;
 }
 function listaCump() {
-  const l = plus(luni(new Date()), sapt * 7), k = cheieZi(l), c = plan.cumparaturi[meniuNr(l)], tot = lucruri(l), ad = adaugate();
+  const l = plus(luni(azi0()), sapt * 7), k = cheieZi(l), c = plan.cumparaturi[meniuNr(l)], tot = lucruri(l), ad = adaugate();
   const luate = tot.filter(x => dep.ia('comun', x)).length + ad.filter(([, x]) => x.v.ok).length;
   $('#numar').textContent = `${scurt(l)} – ${scurt(plus(l, 6))}: ${luate} din ${tot.length + ad.length} luate`;
   $('#lista').innerHTML = (ad.length ? `<h2>Adăugate de voi</h2>${ad.map(([id, x]) => `<div style="display:flex;align-items:center">${bifa(id, x.v.ok, e(x.v.n), '', 'cump')}<button class="sterg" data-scoate="${e(id)}" aria-label="Scoate ${e(x.v.n)}">Scoate</button></div>`).join('')}` : '')
@@ -90,9 +94,9 @@ function listaCump() {
 // --- ecranul Talia
 const masuri = () => Object.entries(dep.doc(eu).d).filter(([k, x]) => k.startsWith('t|') && typeof x.v === 'number').map(([k, x]) => [k.slice(2), x.v]).sort((a, b) => a[0] < b[0] ? -1 : 1);
 function talia() {
-  return `<header class="sus"><div class="lat"><div class="rand"><h1>Talia</h1></div><p>O dată pe săptămână, duminică dimineața, la nivelul buricului.</p></div></header>
+  return `<header class="sus"><div class="lat"><div class="rand"><h1>Talia</h1></div><p>O dată pe săptămână, duminică la trezire, la nivelul buricului.</p></div></header>
   <main class="lat"><div id="cifre"></div>
-  <form id="masoara"><label class="et">Centimetri<input class="camp" id="cm" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="de exemplu 92,5"></label><label class="et">Ziua<input class="camp" id="cand" type="date" value="${cheieZi(new Date())}" max="${cheieZi(new Date())}"></label><button class="plin" style="flex:1 1 100%">Salvează</button></form>
+  <form id="masoara"><label class="et">Centimetri<input class="camp" id="cm" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="de exemplu 92,5"></label><label class="et">Ziua<input class="camp" id="cand" type="date" value="${cheieZi(azi0())}" max="${cheieZi(new Date())}"></label><button class="plin" style="flex:1 1 100%">Salvează</button></form>
   <p class="gres" id="grescm" role="alert"></p><div id="istoric"></div></main>`;
 }
 function cifre() {
@@ -123,7 +127,7 @@ function setari() {
   <button class="gol" data-start="7">Mută cu o săptămână mai târziu</button><button class="gol" data-start="-7">Mută cu o săptămână mai devreme</button>
   <h2>Pune aplicația pe alt telefon</h2><p>Deschide camera pe celălalt telefon și îndreapt-o spre cod. Codul conține cheia, deci nu îl arăta altcuiva și nu îi face poză.</p>
   ${aratQr ? `<div class="qr">${qrSvg(legatura())}</div><button class="gol" data-qr="0">Ascunde codul</button>` : '<button class="plin" data-qr="1">Arată codul</button>'}
-  <h2>Telefonul acesta</h2><p id="ultima"></p><button class="gol" data-iesi="1">Scoate cheia din telefonul acesta</button></main>`;
+  <h2>Telefonul acesta</h2><p id="ultima"></p><p class="slab">Versiunea ${VERSIUNE}</p><button class="gol" data-iesi="1">Scoate cheia din telefonul acesta</button></main>`;
 }
 
 // --- desenat
@@ -134,6 +138,7 @@ function deschise(f) { // păstrează ce era desfăcut
 }
 function parti() { if (pagina === 'cumparaturi') listaCump(); if (pagina === 'talia') cifre(); if (pagina === 'setari') $('#ultima').textContent = textUltima() }
 function deseneazaTot(sus) {
+  ziuaVazuta = cheieZi(azi0());
   deschise(() => {
     ecran.innerHTML = PAG[pagina]() + `<div class="stare" role="status"></div><nav class="jos"><div>${[['azi', 'azi', 'Azi'], ['cumparaturi', 'cos', 'Cumpărături'], ['talia', 'talie', 'Talia']].map(([p, s, t]) => `<button data-mergi="${p}" ${pagina === p ? 'aria-current="page"' : ''}>${svg(s)}${t}</button>`).join('')}</div></nav>`;
     parti();
@@ -171,16 +176,16 @@ async function sinc() {
 const curand = (ms = 600) => { clearTimeout(ceas); ceas = setTimeout(sinc, ms) };
 function pune(doc, k, v) { dep.pune(doc, k, v); curand() }
 
+function ziNoua() { if (cheieZi(azi0()) !== ziuaVazuta) { zi = 0; sapt = null; deseneazaTot() } }
 document.addEventListener('visibilitychange', () => {
   if (!plan || !eu) return;
   if (document.hidden) { if (dep.deTrimis()) sinc(); return }
-  const h = cheieZi(new Date()); if (h !== ziuaVazuta) { ziuaVazuta = h; zi = 0; sapt = null; deseneazaTot() }
-  sinc();
+  ziNoua(); sinc();
 });
 addEventListener('online', () => sinc());
 addEventListener('hashchange', () => { if (location.hash.startsWith('#k=')) location.reload() });
 addEventListener('resize', () => { if (pagina === 'talia' && plan && eu) deseneaza(masuri()) });
-setInterval(() => { if (!document.hidden) sinc() }, 45000);
+setInterval(() => { if (document.hidden || !plan || !eu) return; if (pagina === 'azi') ziNoua(); sinc() }, 45000);
 
 // --- atingeri
 ecran.addEventListener('click', ev => {

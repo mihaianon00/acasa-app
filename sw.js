@@ -1,7 +1,7 @@
 // Ține pagina în telefon, ca să se deschidă și fără semnal. Datele nu trec pe aici.
-const NUME = 'acasa-1';
-const FISIERE = ['./', 'app.css', 'app.js', 'sync.js', 'qr.js', 'manifest.webmanifest', 'icoane/192.png', 'icoane/180.png'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(NUME).then(c => c.addAll(FISIERE)).then(() => self.skipWaiting())) });
+const NUME = 'acasa-2';
+const FISIERE = ['./', 'app.css', 'app.js', 'sync.js', 'qr.js', 'zile.js', 'manifest.webmanifest', 'icoane/192.png', 'icoane/180.png'];
+self.addEventListener('install', e => { e.waitUntil(caches.open(NUME).then(c => c.addAll(FISIERE.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())) });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== NUME).map(x => caches.delete(x)))).then(() => self.clients.claim())) });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url), baza = new URL('./', self.location);
